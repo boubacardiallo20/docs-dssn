@@ -6,6 +6,8 @@ import {
 import { odtDefaultSchemaMappings } from '@blocknote/xl-odt-exporter';
 import React from 'react';
 
+import { exportPageDeGardeODT } from '@/features/dssn/page-garde/export'; // DSSN : page de garde
+
 import {
   blockMappingCalloutODT,
   blockMappingUploadLoaderODT,
@@ -38,6 +40,7 @@ export const getOdtDocsSchemaMappings = (
     uploadLoader: blockMappingUploadLoaderODT,
     // Replaced by a list of links before export, see expandDocChildrenBlocks
     docChildren: () => React.createElement('text:p'),
+    ...exportPageDeGardeODT.blocs, // DSSN
     // Renders the LaTeX as a native (editable) ODF formula object.
     mathBlock: mathBlockMapping,
     // Renders the Mermaid source to a PNG in the browser (async mapping).
@@ -52,5 +55,6 @@ export const getOdtDocsSchemaMappings = (
     userMentionInline: inlineContentMappingUserMentionODT,
     // Renders inline math as a native (editable) ODF formula object.
     math: inlineMathMapping,
+    ...exportPageDeGardeODT.inlines, // DSSN
   },
 });

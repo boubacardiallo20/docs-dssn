@@ -50,6 +50,10 @@ import { DocsFindReplaceStyle } from '@/docs/doc-find-replace/styles';
 import { type Doc } from '@/docs/doc-management/types';
 import { avatarUrlFromName, useAuth } from '@/features/auth';
 import { DicteeDSSN } from '@/features/dssn/dictee'; // DSSN : dictée vocale, voir dssn/DICTEE.md
+import {
+  blocsPageDeGarde,
+  inlinesPageDeGarde,
+} from '@/features/dssn/page-garde'; // DSSN : page de garde, voir dssn/PAGE-DE-GARDE.md
 import { useRightPanelStore } from '@/features/right-panel/stores/useRightPanelStore';
 import { useAnalytics } from '@/libs/Analytics';
 
@@ -108,6 +112,7 @@ const baseBlockNoteSchema = withPageBreak(
       mathBlock: createReactMathBlockSpec(),
       pdf: PdfBlock(),
       uploadLoader: UploadLoaderBlock(),
+      ...blocsPageDeGarde, // DSSN
     },
     inlineContentSpecs: {
       ...defaultInlineContentSpecs,
@@ -115,6 +120,7 @@ const baseBlockNoteSchema = withPageBreak(
       mentionSearchInline: MentionSearchInlineContent,
       userMentionInline: UserMentionInlineContent,
       math: createReactInlineMathSpec(),
+      ...inlinesPageDeGarde, // DSSN
     },
   }),
 );

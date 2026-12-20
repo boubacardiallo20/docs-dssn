@@ -14,11 +14,15 @@ où un conflit peut apparaître. La liste réelle : `bash dssn/bin/modifs-upstre
 | Fichier | Modification | Raison | Depuis |
 |---|---|---|---|
 | `src/frontend/apps/impress/src/features/docs/doc-editor/components/BlockNoteEditor.tsx` | 1 import + 1 ligne `<DicteeDSSN doc={doc} />` dans `<BlockNoteView>`, repérées par `DSSN` | afficher l'enregistreur de dictée dans l'éditeur | 2026-12-20 |
-| `src/frontend/apps/impress/src/features/docs/doc-editor/components/BlockNoteSuggestionMenu.tsx` | 1 import + ajout de `getDicteeSlashMenuItems()` à la liste filtrée du menu « / », repérés par `DSSN` | entrée « Dictée vocale » du menu « / » | 2026-12-20 |
+| `src/frontend/apps/impress/src/features/docs/doc-editor/components/BlockNoteEditor.tsx` | 1 import + `...blocsPageDeGarde` dans `blockSpecs` + `...inlinesPageDeGarde` dans `inlineContentSpecs`, repérés par `DSSN` | blocs et titre en ligne de la page de garde dans le schéma | 2026-12-20 |
+| `src/frontend/apps/impress/src/features/docs/doc-editor/components/BlockNoteSuggestionMenu.tsx` | 2 imports + ajout de `getDicteeSlashMenuItems()` et `getPageDeGardeSlashMenuItems(editor)` à la liste filtrée du menu « / », repérés par `DSSN` | entrées « Dictée vocale » et « Modèles officiels » du menu « / » | 2026-12-20 |
+| `src/frontend/apps/impress/src/features/docs/doc-export/mappingPDF.ts`, `mappingDocx.tsx`, `mappingODT.ts` | dans chacun : 1 import + `...exportPageDeGardeXXX.blocs` dans `blockMapping` + `...exportPageDeGardeXXX.inlines` dans `inlineContentMapping`, repérés par `DSSN` | export PDF, Word, ODT de la page de garde (chaque type du schéma doit avoir sa correspondance) | 2026-12-20 |
+| `src/frontend/servers/y-provider/src/blockSpecs/index.ts` | 1 import + `gardeTexte`, `gardeEmbleme` dans les blocs et `titreDocument` dans les contenus en ligne, repérés par `DSSN` | le schéma du serveur doit rester celui de l'éditeur | 2026-12-20 |
 
 En cas de conflit sur ces fichiers lors d'une mise à jour : garder la version
 officielle, puis remettre les lignes marquées `DSSN` (elles ne dépendent de
-rien d'autre que de `@/features/dssn/dictee`).
+rien d'autre que de `@/features/dssn/dictee`, `@/features/dssn/page-garde` et
+`./PageDeGarde` pour y-provider).
 
 ## Fichiers ajoutés (dossier `dssn/`)
 
@@ -27,6 +31,7 @@ rien d'autre que de `@/features/dssn/dictee`).
 | `dssn/README.md` | principe et commandes |
 | `dssn/ETUDE.md` | étude et plan |
 | `dssn/MODIFS.md` | ce registre |
+| `dssn/PAGE-DE-GARDE.md` | page de garde officielle : utilisation, exports, fichiers |
 | `dssn/bin/maj-upstream.sh` | fusion d'une nouvelle version officielle |
 | `dssn/bin/modifs-upstream.sh` | liste des fichiers d'origine modifiés |
 | `dssn/bin/tests-dssn.sh` | tests des ajouts DSSN (lancé par `maj-upstream.sh` après chaque fusion) |
@@ -44,6 +49,8 @@ rien d'autre que de `@/features/dssn/dictee`).
 | `src/backend/dssn_docs/dictee.py`, `views.py`, `serializers.py`, `throttling.py` | dictée vocale : contrôle de l'audio (sérialiseur DRF), quotas en minutes d'audio, débit par agent (`UserRateThrottle`), transcription (voir `dssn/DICTEE.md`) |
 | `src/backend/dssn_docs/tests/` | 97 tests (dont 60 pour la dictée), `conftest.py` |
 | `src/frontend/apps/impress/src/features/dssn/dictee/` | enregistreur de dictée : découpage aux pauses (`decoupeur.ts`, 19 tests vitest dans `__tests__/`), micro, bloc + panneau repris des composants de Docs/BlockNote, placement, traductions (`i18n.ts`), menu « / » |
+| `src/frontend/apps/impress/src/features/dssn/page-garde/` | page de garde officielle : blocs de zones en texte riche, drapeau/logo, titre du document en ligne, navigation clavier, menu « / », exports PDF/Word/ODT, 9 tests vitest (voir `dssn/PAGE-DE-GARDE.md`) |
+| `src/frontend/servers/y-provider/src/blockSpecs/PageDeGarde.ts` | même schéma de page de garde côté serveur de collaboration |
 
 ## Configuration requise (hors git)
 
@@ -72,3 +79,4 @@ Dictée vocale (éteinte par défaut) : `DSSN_DICTEE_ENABLED=True`, avec
 | 2026-12-20 | menu « Traduire » réduit à 15 langues : fr, wo, ar, en, pt, es, ru, zh-hans, de, it, ja, ko, tr, hi, sw |
 | 2026-12-20 | dictée vocale (développement) : endpoint, quotas en minutes, enregistreur dans l'éditeur, dictée traduite |
 | 2026-12-20 | dictée vocale : alignement sur le code de Docs (sérialiseur, débit DRF, `fetchAPI`/`APIError`, `FilePanel`, i18n) et validation de robustesse (sons et pannes, voir `dssn/DICTEE.md` § 2) |
+| 2026-12-20 | page de garde officielle (modèle ministère) : menu « / » « Modèles officiels », zones en texte riche, titre du document toujours à jour, logo, exports PDF/Word/ODT |

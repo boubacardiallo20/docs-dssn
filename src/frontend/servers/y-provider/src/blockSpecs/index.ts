@@ -8,6 +8,11 @@ import {
 import { CalloutBlock } from './Callout';
 import { DocChildrenBlock } from './DocChildren';
 import { InterlinkingLinkInline } from './InterlinkingLinkInline';
+import {
+  GardeEmblemeBlock,
+  GardeTexteBlock,
+  TitreDocumentInline,
+} from './PageDeGarde'; // DSSN : page de garde
 import { PdfBlock } from './Pdf';
 import { UploadLoaderBlock } from './UploadLoader';
 
@@ -21,10 +26,13 @@ export const docsBlockNoteSchema = withPageBreak(
       docChildren: DocChildrenBlock(),
       pdf: PdfBlock(),
       uploadLoader: UploadLoaderBlock(),
+      gardeTexte: GardeTexteBlock(), // DSSN
+      gardeEmbleme: GardeEmblemeBlock(), // DSSN
     },
     inlineContentSpecs: {
       ...defaultInlineContentSpecs,
       interlinkingLinkInline: InterlinkingLinkInline,
+      titreDocument: TitreDocumentInline, // DSSN
     },
   }),
 );

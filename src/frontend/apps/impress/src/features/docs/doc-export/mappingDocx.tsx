@@ -6,6 +6,8 @@ import {
 import { docxDefaultSchemaMappings } from '@blocknote/xl-docx-exporter';
 import { Paragraph } from 'docx';
 
+import { exportPageDeGardeDocx } from '@/features/dssn/page-garde/export'; // DSSN : page de garde
+
 import {
   blockMappingCalloutDocx,
   blockMappingQuoteDocx,
@@ -41,6 +43,7 @@ export const getDocxDocsSchemaMappings = (
     uploadLoader: blockMappingUploadLoaderDocx,
     // Replaced by a list of links before export, see expandDocChildrenBlocks
     docChildren: () => new Paragraph(''),
+    ...exportPageDeGardeDocx.blocs, // DSSN
     table: (block, exporter, nestedLevel, numberedListIndex) => {
       /**
        * Nan values are not supported, so we need to replace them with undefined
@@ -69,6 +72,7 @@ export const getDocxDocsSchemaMappings = (
     userMentionInline: inlineContentMappingUserMentionDocx,
     // Renders inline math as a native (editable) Word equation.
     math: inlineMathMapping,
+    ...exportPageDeGardeDocx.inlines, // DSSN
   },
   styleMapping: {
     ...docxDefaultSchemaMappings.styleMapping,

@@ -4,6 +4,8 @@ import {
 } from '@blocknote/math-block/typst-exporter';
 import { typstDefaultSchemaMappings } from '@blocknote/xl-pdf-exporter';
 
+import { exportPageDeGardePDF } from '@/features/dssn/page-garde/export'; // DSSN : page de garde
+
 import {
   blockMappingCalloutPDF,
   blockMappingDiagramPDF,
@@ -85,6 +87,7 @@ export const getPdfDocsSchemaMappings = (
     uploadLoader: blockMappingUploadLoaderPDF,
     // Replaced by a list of links before export, see expandDocChildrenBlocks
     docChildren: () => '',
+    ...exportPageDeGardePDF.blocs, // DSSN
     // Renders the LaTeX as a native Typst equation.
     mathBlock: mathBlockMapping,
     // Renders the Mermaid source to an embedded vector SVG.
@@ -97,5 +100,6 @@ export const getPdfDocsSchemaMappings = (
     mentionSearchInline: inlineContentMappingMentionSearchPDF,
     userMentionInline: inlineContentMappingUserMentionPDF,
     math: inlineMathMapping,
+    ...exportPageDeGardePDF.inlines, // DSSN
   },
 });

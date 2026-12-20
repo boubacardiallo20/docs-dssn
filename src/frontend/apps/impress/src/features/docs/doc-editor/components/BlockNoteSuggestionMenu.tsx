@@ -14,6 +14,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { getDicteeSlashMenuItems } from '@/features/dssn/dictee'; // DSSN : dictée vocale, voir dssn/DICTEE.md
+import { getPageDeGardeSlashMenuItems } from '@/features/dssn/page-garde'; // DSSN : page de garde
 
 import {
   DocsBlockSchema,
@@ -91,7 +92,11 @@ export const BlockNoteSuggestionMenu = ({
     return async (query: string) =>
       Promise.resolve(
         filterSuggestionItems(
-          [...newSlashMenuItems, ...getDicteeSlashMenuItems()], // DSSN
+          [
+            ...newSlashMenuItems,
+            ...getDicteeSlashMenuItems(),
+            ...getPageDeGardeSlashMenuItems(editor),
+          ], // DSSN
           query,
         ),
       );
