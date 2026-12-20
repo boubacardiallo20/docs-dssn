@@ -46,12 +46,13 @@ une police de repli par défaut), plutôt que de la garder dans la branche
 | Piste | État | Remarque |
 |---|---|---|
 | Interface en wolof, puis pulaar, sérère, diola, mandinka, soninké | ❌ | Traductions gérées avec Crowdin (`crowdin/`). Une langue ajoutée profite aussi au projet officiel. Django ne connaît pas le code `wo` : il faudra le déclarer. |
-| Traduction IA vers le wolof | ❌ vérifié | Deux obstacles distincts, voir ci-dessous. |
+| Traduction IA vers le wolof | ✔️ ajouté le 20/12/2026 | Le wolof est dans le menu « Traduire » (`dssn_docs/langues.py`, aucun fichier d'origine modifié). Qualité limitée : voir ci-dessous. |
+| Réduire la liste des langues de traduction | 🔲 | 100 langues proposées, beaucoup inutiles. Même mécanisme que l'ajout du wolof : ne garder qu'une sélection (français, anglais, arabe, wolof…). À décider. |
 | Dictée vocale | 🔲 | Albert propose `whisper-large-v3`. Utile pour les procès-verbaux en français ; qualité en wolof à mesurer. |
 
 ### Traduction vers le wolof
 
-**Obstacle 1 : le menu.** Docs ne traduit pas lui-même : il envoie le texte
+**Obstacle 1 : le menu** (✔️ levé le 20/12/2026). Docs ne traduit pas lui-même : il envoie le texte
 au modèle configuré (`AI_MODEL`, ici `gemma-4-31b-it` via Albert) avec la
 consigne « traduis en {langue} ». La liste des langues proposées est celle
 de Django (99 langues), qui ne contient pas le wolof. On ne peut donc pas le
@@ -203,6 +204,8 @@ signature**.
 | Court terme | Thème DSSN (JSON de personnalisation + CSS) | aucun | 🔲 |
 | Court terme | Police arabe dans l'export PDF | `doc-export/exporterPDF.ts` → à proposer au projet officiel | 🔲 |
 | Court terme | Sens droite-à-gauche dans les exports DOCX (problème confirmé) et ODT | `doc-export/` → à proposer au projet officiel | 🔲 |
+| Court terme | Wolof dans le menu « Traduire » | aucun | ✔️ |
+| Court terme | Réduire la liste des langues de traduction | aucun | 🔲 |
 | Court terme | Interface en wolof | traductions (Crowdin) | 🔲 |
 | Moyen terme | Modèles de documents officiels | à étudier | 🔲 |
 | Moyen terme | Filigrane et mentions de diffusion | à étudier | 🔲 |
