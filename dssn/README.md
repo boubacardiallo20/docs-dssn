@@ -1,0 +1,49 @@
+# Docs × DSSN
+
+Adaptation de [suitenumerique/docs](https://github.com/suitenumerique/docs)
+(éditeur collaboratif de La Suite numérique, licence MIT) au **Design System
+du Sénégal (DSSN)**, source : `~/Documents/ASP_3STR/sites-conformes/dssn`.
+
+## Principe : rester à jour avec l'original
+
+| Élément | Rôle |
+|---|---|
+| remote `upstream` | le dépôt officiel suitenumerique/docs (lecture seule) |
+| branche `main` | copie exacte de `upstream/main`, jamais modifiée |
+| branche `dssn` | notre travail : une version officielle + nos commits |
+| dossier `dssn/` | tout ce qu'on ajoute (thème, CSS, logos, notes, scripts) |
+
+Règle : **on ajoute plutôt qu'on modifie.** Docs prévoit déjà des points de
+personnalisation (thème Cunningham, `FRONTEND_CSS_URL`, `FRONTEND_JS_URL`,
+fichier `THEME_CUSTOMIZATION_FILE_PATH`). Un fichier neuf dans `dssn/` ne
+crée jamais de conflit lors d'une mise à jour. Chaque fichier d'origine qu'on
+doit quand même modifier est noté dans [MODIFS.md](MODIFS.md).
+
+## Commandes
+
+```bash
+# Voir quels fichiers d'origine la branche dssn a modifiés
+bash dssn/bin/modifs-upstream.sh
+
+# Passer à une nouvelle version officielle (par défaut : la dernière stable)
+bash dssn/bin/maj-upstream.sh          # ou : bash dssn/bin/maj-upstream.sh v6.3.0
+
+# Voir l'historique de nos seules modifications
+git log --oneline v6.2.0..dssn
+```
+
+Format des commits, comme le projet d'origine (gitmoji) avec la portée `dssn` :
+`🎨(dssn) thème couleurs Sénégal`, `📝(dssn) étude du backend`…
+
+## Contenu
+
+- [ETUDE.md](ETUDE.md) : étude du projet et plan d'adaptation
+- [MODIFS.md](MODIFS.md) : registre des modifications et des mises à jour
+- `bin/` : scripts de suivi
+
+## Disque exFAT
+
+Le dépôt est sur une clé exFAT : ni liens symboliques ni droits d'exécution.
+Le dépôt est configuré avec `core.symlinks=false` et `core.fileMode=false` ;
+lancer les scripts avec `bash script.sh`. Les images Docker et les volumes
+restent sur le disque système.
