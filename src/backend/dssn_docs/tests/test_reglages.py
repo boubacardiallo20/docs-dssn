@@ -5,6 +5,7 @@ from django.contrib.auth.models import Permission
 import pytest
 
 from core import factories
+
 from dssn_docs.reglages import MASQUE, categorie, lister_reglages, masquer
 
 pytestmark = pytest.mark.django_db
@@ -69,11 +70,13 @@ def test_reglages_page_staff_sans_permission(client):
     assert client.get(URL).status_code == 403
 
 
-def test_reglages_page_staff_avec_permission(client, settings):
+def test_reglages_page_staff_avec_permission(client):
     """La permission view_reglage suffit à un membre du staff."""
     utilisateur = factories.UserFactory(is_staff=True)
     utilisateur.user_permissions.add(
-        Permission.objects.get(codename="view_reglage", content_type__app_label="dssn_docs")
+        Permission.objects.get(
+            codename="view_reglage", content_type__app_label="dssn_docs"
+        )
     )
     client.force_login(utilisateur)
     assert client.get(URL).status_code == 200
@@ -103,7 +106,7 @@ def test_reglages_lecture_seule(client):
 
 def test_reglages_variables_env_lues_dans_le_code_amont():
     """Les noms de variables viennent du code d'origine, préfixes compris."""
-    from dssn_docs.reglages import variables_env  # noqa: PLC0415
+    from dssn_docs.reglages import variables_env  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
 
     correspondances = variables_env()
     assert correspondances["AI_MODEL"] == ("AI_MODEL",)
@@ -117,7 +120,9 @@ def test_reglages_badge_env_via_variable(monkeypatch):
     """Un réglage rempli par une variable au nom différent est marqué « env »."""
     monkeypatch.setenv("DJANGO_EMAIL_HOST", "smtp.exemple.sn")
     ligne = next(
-        l for _, lignes in lister_reglages("EMAIL_HOST") for l in lignes
+        l
+        for _, lignes in lister_reglages("EMAIL_HOST")
+        for l in lignes
         if l.nom == "EMAIL_HOST"
     )
     assert ligne.depuis_env

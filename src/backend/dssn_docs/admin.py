@@ -50,6 +50,4 @@ class ReglageAdmin(admin.ModelAdmin):
             "version": getattr(settings, "RELEASE", ""),
             **(extra_context or {}),
         }
-        return TemplateResponse(
-            request, "admin/dssn_docs/reglages.html", contexte
-        )
+        return TemplateResponse(request, "admin/dssn_docs/reglages.html", contexte)

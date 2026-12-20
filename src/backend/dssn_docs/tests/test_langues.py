@@ -4,6 +4,7 @@ import pytest
 
 from core import enums, factories
 from core.api.serializers import AITranslateSerializer
+
 from dssn_docs.langues import (
     LANGUES_AJOUTEES,
     LANGUES_CONSERVEES,
@@ -69,4 +70,10 @@ def test_langues_menu_de_l_editeur(client):
 
 def test_langues_interface_inchangee(settings):
     """Les 5 langues de l'interface de Docs ne changent pas."""
-    assert set(dict(settings.LANGUAGES)) == {"en-us", "fr-fr", "de-de", "nl-nl", "es-es"}
+    assert set(dict(settings.LANGUAGES)) == {
+        "en-us",
+        "fr-fr",
+        "de-de",
+        "nl-nl",
+        "es-es",
+    }

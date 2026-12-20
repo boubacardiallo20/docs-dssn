@@ -1,28 +1,30 @@
 /**
- * Dictée vocale DSSN : capsule flottante accrochée sous le bloc où le texte
- * s'insère (comme le panneau d'envoi d'image).
+ * Dictée vocale DSSN : enregistreur placé sous le bloc où le texte s'insère.
  *
- * Une « partie » dure au plus `partie_max_secondes` (2 min par défaut). La
- * barre montre le temps restant (vert, or dans les 15 dernières secondes,
- * rouge à la limite : la dictée finit alors la phrase en cours). Chaque
- * morceau coupé à une pause est transcrit par le serveur et inséré au
- * curseur ; en mode traduit, la partie est traduite d'un bloc à la fin.
- * Voir dssn/DICTEE.md.
+ * Il reprend le code existant de Docs :
+ * - le bloc gris est celui des blocs fichier (classes `bn-add-file-button`
+ *   dans un conteneur `[data-file-block]`), y compris le mode sombre ;
+ * - le panneau est le `FilePanel` de BlockNote (onglets, boutons), affiché
+ *   dans la racine de l'éditeur comme le panneau « Upload / Embed » ;
+ * - la traduction passe par la route d'origine `ai-translate`.
+ *
+ * Une « partie » dure au plus `partie_max_secondes`, comptées en temps audio.
+ * La barre passe à l'or dans les 15 dernières secondes, au rouge à la limite :
+ * la dictée finit alors la phrase en cours. Voir dssn/DICTEE.md.
  */
-import { useBlockNoteEditor } from '@blocknote/react';
+import { useBlockNoteEditor, useComponentsContext } from '@blocknote/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 
+import { APIError } from '@/api';
 import { docAITranslate } from '@/docs/doc-editor/api/useDocAITranslate';
 import { type Doc } from '@/docs/doc-management/types';
 
-import {
-  ConfigDictee,
-  ErreurDictee,
-  chargerConfigDictee,
-  envoyerMorceau,
-} from './api';
-import { Enregistreur, MorceauAudio } from './enregistreur';
+import { ConfigDictee, envoyerMorceau, useConfigDictee } from './api';
+import { Enregistreur, MorceauAudio, RaisonFin } from './enregistreur';
+import { ajouterTraductionsDictee } from './i18n';
+import { placerSousLeCurseur } from './placement';
 import { StyleDictee } from './styles';
 import { useDicteeStore } from './useDicteeStore';
 
@@ -34,14 +36,13 @@ const VERT = '#00853F';
 const OR = '#E5BF00'; // or DSSN assombri pour rester lisible sur fond clair
 const ROUGE = '#E31B23';
 
-/** Langues de sortie proposées (parmi les 15 langues DSSN de la traduction). */
+/** Langues de sortie proposées (parmi les 15 langues de la traduction IA). */
 const CIBLES = [
-  { code: '', libelle: 'Texte tel quel' },
-  { code: 'wo', libelle: '→ Wolof' },
-  { code: 'en', libelle: '→ Anglais' },
-  { code: 'ar', libelle: '→ Arabe' },
-  { code: 'pt', libelle: '→ Portugais' },
-  { code: 'es', libelle: '→ Espagnol' },
+  { code: 'wo', libelle: 'Wolof' },
+  { code: 'en', libelle: 'English' },
+  { code: 'ar', libelle: 'Arabic' },
+  { code: 'pt', libelle: 'Portuguese' },
+  { code: 'es', libelle: 'Spanish' },
 ];
 
 type Etat =
@@ -64,116 +65,16 @@ const finDeTexte = (texte: string, max: number) => {
   return `…${fin.slice(fin.indexOf(' ') + 1)}`;
 };
 
-/** Ce dont le placement a besoin dans l'éditeur. */
-interface EditeurDocs {
-  getTextCursorPosition: () => { block: { id: string } };
-  domElement?: HTMLElement;
-}
-const ECART = 6;
-
-/** Bloc (élément extérieur) qui contient le curseur. */
-const blocDuCurseur = (editor: EditeurDocs) => {
-  try {
-    const id = editor.getTextCursorPosition().block.id;
-    const element = editor.domElement?.querySelector<HTMLElement>(
-      `.bn-block-outer[data-id="${id}"]`,
-    );
-    return element ? { id, element } : null;
-  } catch {
-    return null;
-  }
-};
-
-/** Premier parent qui fait défiler la page du document. */
-const parentDefilant = (element: HTMLElement) => {
-  let courant = element.parentElement;
-  while (courant) {
-    const { overflowY } = getComputedStyle(courant);
-    if (
-      (overflowY === 'auto' || overflowY === 'scroll') &&
-      courant.scrollHeight > courant.clientHeight
-    ) {
-      return courant;
-    }
-    courant = courant.parentElement;
-  }
-  return null;
-};
-
-interface Placement {
-  capsule: HTMLDivElement;
-  bloc: HTMLDivElement;
-  espace: HTMLStyleElement;
-  suivre: { current: boolean };
-}
-
-/**
- * Place l'enregistreur juste sous le bloc où le texte s'insère, sur la
- * largeur du texte, et écarte les blocs suivants : il se comporte comme un
- * bloc du document, sans en faire partie (rien n'est enregistré ni partagé).
- */
-const placerSousLeCurseur = (
-  editor: EditeurDocs,
-  { capsule, bloc, espace, suivre }: Placement,
-) => {
-  const cible = blocDuCurseur(editor);
-  if (!cible) {
-    return;
-  }
-  const texte =
-    cible.element.querySelector<HTMLElement>('.bn-block-content') ??
-    cible.element;
-  const zone = texte.getBoundingClientRect();
-  const dessous = cible.element.getBoundingClientRect().bottom;
-  if (zone.width === 0) {
-    return;
-  }
-
-  const regle = `.bn-block-outer[data-id="${cible.id}"] { margin-bottom: ${
-    bloc.offsetHeight + 2 * ECART
-  }px !important; }`;
-  if (espace.textContent !== regle) {
-    espace.textContent = regle;
-  }
-
-  const haut = dessous + ECART;
-  const defilant = parentDefilant(cible.element);
-  const cadre = defilant?.getBoundingClientRect() ?? {
-    top: 0,
-    bottom: window.innerHeight,
-  };
-
-  // Le texte dicté grandit : faire suivre la page, comme pendant la frappe.
-  const depasse = haut + capsule.offsetHeight + ECART - cadre.bottom;
-  if (suivre.current && depasse > 0 && haut < cadre.bottom) {
-    (defilant ?? document.scrollingElement)?.scrollBy({
-      top: depasse + 24,
-      behavior: 'smooth',
-    });
-  }
-  suivre.current = false;
-
-  capsule.style.left = `${zone.left}px`;
-  capsule.style.width = `${zone.width}px`;
-  capsule.style.top = `${haut}px`;
-  // Ne pas déborder sur l'en-tête quand le bloc remonte hors de la page.
-  const coupeHaut = Math.max(0, cadre.top - haut);
-  const coupeBas = Math.max(0, haut + capsule.offsetHeight - cadre.bottom);
-  capsule.style.clipPath = `inset(${coupeHaut}px -24px ${coupeBas}px -24px)`;
-  capsule.style.visibility = 'visible';
-};
-
 const minutes = (s: number) =>
   `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export const DicteeDSSN = ({ doc }: { doc: Doc }) => {
-  const { ouvert, setDisponible } = useDicteeStore();
-  const [config, setConfig] = useState<ConfigDictee | null>(null);
+  const editor = useBlockNoteEditor();
+  const { i18n } = useTranslation();
+  ajouterTraductionsDictee(i18n);
+  const { ouvert, fermer, setDisponible } = useDicteeStore();
+  const { data: config } = useConfigDictee();
   const [partie, setPartie] = useState(1);
-
-  useEffect(() => {
-    void chargerConfigDictee().then(setConfig);
-  }, []);
 
   const disponible = !!(config?.active && doc.abilities?.ai_transform);
   useEffect(() => {
@@ -181,9 +82,20 @@ export const DicteeDSSN = ({ doc }: { doc: Doc }) => {
     return () => setDisponible(false);
   }, [disponible, setDisponible]);
 
+  // Changer de document (ou quitter l'éditeur) ferme la dictée : elle ne doit
+  // jamais redémarrer seule sur le document suivant.
+  useEffect(() => {
+    setPartie(1);
+    return () => fermer();
+  }, [doc.id, fermer]);
+
   if (!ouvert || !disponible || !config) {
     return null;
   }
+  // Dans la racine de l'éditeur, comme le panneau « Upload / Embed » : les
+  // styles BlockNote (.bn-mantine .bn-panel…) s'appliquent tels quels.
+  const racine =
+    editor.domElement?.closest<HTMLElement>('.bn-root') ?? document.body;
   return createPortal(
     <>
       <StyleDictee />
@@ -195,7 +107,7 @@ export const DicteeDSSN = ({ doc }: { doc: Doc }) => {
         onContinuer={() => setPartie((p) => p + 1)}
       />
     </>,
-    document.body,
+    racine,
   );
 };
 
@@ -208,6 +120,8 @@ interface CapsuleProps {
 
 const Capsule = ({ partie, config, docId, onContinuer }: CapsuleProps) => {
   const editor = useBlockNoteEditor();
+  const Components = useComponentsContext();
+  const { t } = useTranslation();
   const fermer = useDicteeStore((s) => s.fermer);
   const limite = config.partie_max_secondes;
   const langue = config.langues[0] ?? 'fr';
@@ -217,24 +131,23 @@ const Capsule = ({ partie, config, docId, onContinuer }: CapsuleProps) => {
   const [apercu, setApercu] = useState('');
   const [enCours, setEnCours] = useState(0);
   const [reperes, setReperes] = useState<Repere[]>([]);
-  const [cible, setCible] = useState('');
+  const [onglet, setOnglet] = useState(t('Dictate'));
+  const [langueCible, setLangueCible] = useState(CIBLES[0].code);
   const [bilan, setBilan] = useState({ morceaux: 0, duree: 0 });
 
   // Références lues par l'animation et les rappels (pas de rendu React par image).
   const etatRef = useRef<Etat>('micro');
   const cibleRef = useRef('');
+  const monte = useRef(true);
   const capsuleRef = useRef<HTMLDivElement>(null);
-  const blocRef = useRef<HTMLDivElement>(null);
   const suivre = useRef(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rempliRef = useRef<HTMLDivElement>(null);
   const teteRef = useRef<HTMLDivElement>(null);
-  const tempsRef = useRef<HTMLDivElement>(null);
+  const tempsRef = useRef<HTMLSpanElement>(null);
   const detailRef = useRef<HTMLSpanElement>(null);
   const niveau = useRef(0);
   const niveaux = useRef<number[]>(Array.from({ length: BARRES }, () => 0.03));
-  const debut = useRef<number | null>(null);
-  const tempsFinal = useRef<number | null>(null);
   const enregistreur = useRef<Enregistreur | null>(null);
   const texte = useRef('');
   const resultats = useRef(new Map<number, string | null>());
@@ -244,20 +157,46 @@ const Capsule = ({ partie, config, docId, onContinuer }: CapsuleProps) => {
   const enregistrementFini = useRef(false);
   const finalise = useRef(false);
   const insertions = useRef(0);
+  const annulee = useRef(false);
+  const erreurs = useRef(0);
+
+  const traduire = onglet === t('Dictate and translate');
+  cibleRef.current = traduire ? langueCible : '';
 
   const changerEtat = useCallback((e: Etat) => {
     etatRef.current = e;
-    setEtat(e);
+    if (monte.current) {
+      setEtat(e);
+    }
   }, []);
 
-  const ecoule = () =>
-    tempsFinal.current ??
-    (debut.current === null ? 0 : (performance.now() - debut.current) / 1000);
+  const secondes = () => enregistreur.current?.secondes ?? 0;
 
+  /**
+   * Insère du texte au curseur. Si le curseur n'est pas dans un texte (image
+   * sélectionnée…), un paragraphe est créé juste après. Renvoie faux si le
+   * document n'est plus modifiable.
+   */
   const inserer = useCallback(
     (morceau: string) => {
       if (!morceau) {
-        return;
+        return true;
+      }
+      if (!editor.isEditable) {
+        return false;
+      }
+      const selection = editor.prosemirrorState.selection;
+      const dansUnTexte =
+        selection.$from.parent.isTextblock && !('node' in selection);
+      if (!dansUnTexte) {
+        const bloc = editor.getTextCursorPosition().block;
+        const [nouveau] = editor.insertBlocks(
+          [{ type: 'paragraph' }],
+          bloc,
+          'after',
+        );
+        editor.setTextCursorPosition(nouveau, 'end');
+        insertions.current = 0;
       }
       let espace = insertions.current > 0;
       if (!espace) {
@@ -271,9 +210,18 @@ const Capsule = ({ partie, config, docId, onContinuer }: CapsuleProps) => {
       editor.insertInlineContent((espace ? ' ' : '') + morceau);
       insertions.current += 1;
       suivre.current = true;
+      return true;
     },
     [editor],
   );
+
+  const arreterDocumentFige = useCallback(() => {
+    setMessage(
+      t('The document can no longer be edited: the dictation was stopped.'),
+    );
+    changerEtat('erreur');
+    enregistreur.current?.annuler();
+  }, [changerEtat, t]);
 
   const finaliser = useCallback(async () => {
     if (
@@ -284,7 +232,7 @@ const Capsule = ({ partie, config, docId, onContinuer }: CapsuleProps) => {
       return;
     }
     finalise.current = true;
-    setBilan({ morceaux: envoyes.current, duree: tempsFinal.current ?? 0 });
+    setBilan({ morceaux: envoyes.current, duree: secondes() });
     if (etatRef.current === 'erreur') {
       return;
     }
@@ -296,21 +244,45 @@ const Capsule = ({ partie, config, docId, onContinuer }: CapsuleProps) => {
           text: texte.current,
           language: cibleRef.current,
         });
-        inserer(answer.trim());
+        if (!monte.current) {
+          return;
+        }
+        if (!inserer(answer.trim())) {
+          arreterDocumentFige();
+          return;
+        }
         changerEtat('terminee');
       } catch {
         setMessage(
-          'Traduction impossible pour l’instant (limite d’usage de l’IA ?). ' +
-            'Le texte dicté est affiché ci-dessus : « Insérer tel quel » le garde.',
+          t(
+            'Translation is unavailable for now (AI usage limit?). The dictated text is shown above: “Insert as is” keeps it.',
+          ),
         );
         changerEtat('erreur');
       }
       return;
     }
+    if (erreurs.current > 0) {
+      // Le message de l'erreur (quota, service…) reste affiché.
+      changerEtat(texte.current ? 'terminee' : 'erreur');
+      return;
+    }
+    if (annulee.current) {
+      setMessage(t('Part cancelled: nothing more will be inserted.'));
+    } else if (!texte.current && envoyes.current > 0) {
+      setMessage(
+        t(
+          'No words were recognized (noise, music?): speak closer to the microphone.',
+        ),
+      );
+    }
     changerEtat('terminee');
-  }, [changerEtat, docId, inserer]);
+  }, [arreterDocumentFige, changerEtat, docId, inserer, t]);
 
   const verser = useCallback(() => {
+    if (!monte.current) {
+      return;
+    }
     while (resultats.current.has(prochain.current)) {
       const recu = resultats.current.get(prochain.current);
       resultats.current.delete(prochain.current);
@@ -318,60 +290,93 @@ const Capsule = ({ partie, config, docId, onContinuer }: CapsuleProps) => {
       if (recu) {
         texte.current = `${texte.current} ${recu}`.trim();
         setApercu(texte.current);
-        if (!cibleRef.current) {
-          inserer(recu);
+        if (!cibleRef.current && !inserer(recu)) {
+          arreterDocumentFige();
+          return;
         }
       }
     }
     void finaliser();
-  }, [finaliser, inserer]);
+  }, [arreterDocumentFige, finaliser, inserer]);
 
   const marquer = (index: number, etatRepere: Repere['etat']) =>
     setReperes((liste) =>
       liste.map((r, i) => (i === index ? { ...r, etat: etatRepere } : r)),
     );
 
-  // Démarrage de l'enregistrement.
+  // Démarrage de l'enregistrement (une fois par partie).
   useEffect(() => {
+    monte.current = true;
     const onMorceau = ({ index, wav }: MorceauAudio) => {
       if (enregistreur.current !== enr) {
         return;
       }
       envoyes.current += 1;
-      setReperes((liste) => [...liste, { pos: ecoule(), etat: 'envoi' }]);
+      setReperes((liste) => [...liste, { pos: enr.secondes, etat: 'envoi' }]);
       setEnCours((n) => n + 1);
       envoyerMorceau(docId, wav, langue, texte.current.slice(-CONTEXTE))
         .then((r) => {
           resultats.current.set(index, r.texte);
           marquer(index, 'ok');
         })
-        .catch((erreur: ErreurDictee) => {
+        .catch((erreur: unknown) => {
           resultats.current.set(index, null);
+          erreurs.current += 1;
           marquer(index, 'erreur');
-          setMessage(erreur.message);
-          if (erreur.statut === 429) {
+          const api = erreur instanceof APIError ? erreur : null;
+          setMessage(
+            api?.cause?.[0] ??
+              (api && api.status >= 500
+                ? t('The transcription service does not respond.')
+                : t('A piece could not be transcribed.')),
+          );
+          if (api?.status === 429) {
             enr.arreter();
           }
         })
         .finally(() => {
           recus.current += 1;
-          setEnCours((n) => n - 1);
+          if (monte.current) {
+            setEnCours((n) => n - 1);
+          }
           verser();
         });
     };
 
     const enr = new Enregistreur({
       morceauMaxSecondes: config.morceau_max_secondes,
+      partieMaxSecondes: limite,
+      toleranceSecondes: TOLERANCE,
       onNiveau: (n) => {
         niveau.current = n;
       },
       onMorceau,
-      onFin: () => {
+      onLimite: () => {
+        if (enregistreur.current === enr) {
+          changerEtat('fin-phrase');
+        }
+      },
+      onFin: (raison: RaisonFin) => {
         if (enregistreur.current !== enr) {
           return;
         }
-        tempsFinal.current = Math.min(ecoule(), limite + TOLERANCE);
         enregistrementFini.current = true;
+        if (raison === 'micro-perdu') {
+          setMessage(
+            t('The microphone was disconnected: the part was stopped.'),
+          );
+        } else if (
+          !annulee.current &&
+          etatRef.current !== 'erreur' &&
+          !enr.aEntenduDeLaVoix &&
+          envoyes.current === 0
+        ) {
+          setMessage(
+            t(
+              'No voice was heard: check the microphone (volume, mute), then try again.',
+            ),
+          );
+        }
         if (etatRef.current !== 'erreur') {
           changerEtat('attente');
         }
@@ -382,19 +387,31 @@ const Capsule = ({ partie, config, docId, onContinuer }: CapsuleProps) => {
     enr
       .demarrer()
       .then(() => {
-        if (enregistreur.current === enr) {
-          debut.current = performance.now();
+        if (enregistreur.current === enr && etatRef.current === 'micro') {
           changerEtat('ecoute');
         }
       })
-      .catch(() => {
+      .catch((erreur: unknown) => {
+        if (enregistreur.current !== enr) {
+          return;
+        }
+        const nom = erreur instanceof Error ? erreur.name : '';
         setMessage(
-          'Le micro n’est pas accessible : autorisez-le dans le navigateur ' +
-            '(icône à gauche de l’adresse), puis relancez la dictée.',
+          nom === 'NotAllowedError' || nom === 'SecurityError'
+            ? t(
+                'The microphone is not allowed: allow it in the browser (icon left of the address), then restart the dictation.',
+              )
+            : nom === 'NotFoundError' || nom === 'OverconstrainedError'
+              ? t('No microphone was found on this computer.')
+              : t('The microphone could not be started ({{reason}}).', {
+                  reason: nom || String(erreur),
+                }),
         );
         changerEtat('erreur');
+        enr.annuler();
       });
     return () => {
+      monte.current = false;
       enregistreur.current = null;
       enr.annuler();
     };
@@ -402,7 +419,7 @@ const Capsule = ({ partie, config, docId, onContinuer }: CapsuleProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Animation : onde, barre de progression, chronomètre.
+  // Animation : onde, barre de progression, chronomètre, placement.
   useEffect(() => {
     // Feuille de style qui écarte les blocs suivants pour faire de la place
     // à l'enregistreur (aucune modification du document lui-même).
@@ -412,60 +429,51 @@ const Capsule = ({ partie, config, docId, onContinuer }: CapsuleProps) => {
     let image = 0;
     let dernierPas = 0;
     const boucle = (maintenant: number) => {
-      const t = ecoule();
+      const s = secondes();
       const e = etatRef.current;
       const actif = e === 'ecoute' || e === 'fin-phrase';
       const couleur =
         e === 'terminee'
           ? VERT
-          : t >= limite
+          : s >= limite
             ? ROUGE
-            : t >= limite - ALERTE
+            : s >= limite - ALERTE
               ? OR
               : VERT;
       capsuleRef.current?.style.setProperty('--dssn-accent', couleur);
-
-      // Se placer sous le bloc où le texte s'insère (comme le panneau
-      // d'envoi d'image), et faire défiler la page si la capsule en sort.
-      if (capsuleRef.current && blocRef.current) {
+      if (capsuleRef.current) {
         placerSousLeCurseur(editor, {
           capsule: capsuleRef.current,
-          bloc: blocRef.current,
           espace,
           suivre,
         });
       }
 
-      if (actif && t >= limite && e === 'ecoute') {
-        changerEtat('fin-phrase');
-        enregistreur.current?.demanderFin(TOLERANCE);
-      }
-
-      const p = Math.min(t / limite, 1) * 100;
+      const p = Math.min(s / limite, 1) * 100;
       if (rempliRef.current && teteRef.current) {
         rempliRef.current.style.width = `${p}%`;
         teteRef.current.style.left = `${p}%`;
       }
       if (tempsRef.current) {
-        tempsRef.current.innerHTML = `${minutes(t)} <small>/ ${minutes(limite)}</small>`;
+        tempsRef.current.innerHTML = `${minutes(s)} <small>/ ${minutes(limite)}</small>`;
       }
       if (detailRef.current && e === 'ecoute') {
-        const reste = Math.ceil(limite - t);
+        const reste = Math.ceil(limite - s);
         detailRef.current.textContent =
           reste <= ALERTE
-            ? `encore ${reste} s`
+            ? t('{{seconds}} s left', { seconds: reste })
             : niveau.current > 0.12
-              ? 'écoute…'
-              : 'en attente de votre voix';
+              ? t('listening…')
+              : t('waiting for your voice');
       }
 
       // Onde : une barre toutes les 50 ms, lissée.
       if (maintenant - dernierPas > 50) {
         dernierPas = maintenant;
-        const cibleNiveau = actif ? Math.max(0.03, niveau.current) : 0.03;
+        const cible = actif ? Math.max(0.03, niveau.current) : 0.03;
         const liste = niveaux.current;
         liste.shift();
-        liste.push(liste[liste.length - 1] * 0.35 + cibleNiveau * 0.65);
+        liste.push(liste[liste.length - 1] * 0.35 + cible * 0.65);
       }
       dessiner(canvasRef.current, niveaux.current, couleur);
       image = requestAnimationFrame(boucle);
@@ -479,51 +487,121 @@ const Capsule = ({ partie, config, docId, onContinuer }: CapsuleProps) => {
   }, []);
 
   const terminer = () => enregistreur.current?.arreter();
-  const annuler = () => {
-    enregistreur.current?.annuler();
-  };
 
-  // Échap : annule la partie en cours, ou ferme la capsule.
+  // Échap : annule la partie, ou ferme l'enregistreur. L'éditeur traite déjà
+  // Échap (il l'empêche par défaut) : la touche est donc lue avant lui, et
+  // laissée aux menus ouverts (menu « / », barre d'outils, fenêtres).
   useEffect(() => {
     const touche = (ev: KeyboardEvent) => {
-      if (ev.key !== 'Escape') {
+      if (ev.key !== 'Escape' || menuOuvert()) {
         return;
       }
       const e = etatRef.current;
       if (e === 'ecoute' || e === 'fin-phrase' || e === 'micro') {
-        annuler();
-      } else {
+        annulee.current = true;
+        enregistreur.current?.annuler();
+      } else if (e === 'terminee' || e === 'erreur') {
         fermer();
       }
     };
-    window.addEventListener('keydown', touche);
-    return () => window.removeEventListener('keydown', touche);
+    window.addEventListener('keydown', touche, true);
+    return () => window.removeEventListener('keydown', touche, true);
   }, [fermer]);
 
   const enregistre =
     etat === 'micro' || etat === 'ecoute' || etat === 'fin-phrase';
+  const fini = etat === 'terminee' || etat === 'erreur';
   const libelle: Record<Etat, string> = {
-    micro: 'autorisation du micro…',
-    ecoute: '',
-    'fin-phrase': 'limite atteinte · fin de phrase…',
-    attente: 'dernières transcriptions…',
-    traduction: 'traduction en cours…',
-    terminee: 'insérée ✓',
-    erreur: 'interrompue',
+    micro: t('waiting for the microphone…'),
+    ecoute: t('listening…'),
+    'fin-phrase': t('limit reached · end of sentence…'),
+    attente: t('last transcriptions…'),
+    traduction: t('translating…'),
+    terminee: annulee.current
+      ? t('cancelled')
+      : texte.current
+        ? t('inserted ✓')
+        : t('nothing inserted'),
+    erreur: t('interrupted'),
   };
   const info: Record<Etat, string> = {
-    micro: 'Autorisez le micro si le navigateur le demande.',
-    ecoute: cible
-      ? 'Parlez normalement : la partie sera traduite quand vous terminerez.'
-      : 'Parlez normalement : le texte arrive à chaque pause.',
-    'fin-phrase': 'La dictée s’arrête à la prochaine pause (5 s au plus).',
-    attente: 'Les derniers morceaux reviennent…',
-    traduction: 'Traduction de la partie par l’IA…',
-    terminee: `${bilan.morceaux} morceau${bilan.morceaux > 1 ? 'x' : ''} · ${minutes(
-      bilan.duree,
-    )} de dictée · relisez avant de valider (Ctrl+Z pour annuler).`,
+    micro: t('Allow the microphone if the browser asks.'),
+    ecoute: traduire
+      ? t('Speak normally: the part will be translated when you end it.')
+      : t('Speak normally: the text arrives at each pause.'),
+    'fin-phrase': t('Dictation stops at the next pause (5 s at most).'),
+    attente: t('The last pieces are coming back…'),
+    traduction: t('The AI is translating the part…'),
+    terminee: t(
+      'Pieces: {{count}} · {{duration}} of dictation · proofread before validating (Ctrl+Z to undo).',
+      { count: bilan.morceaux, duration: minutes(bilan.duree) },
+    ),
     erreur: '',
   };
+
+  if (!Components) {
+    return null;
+  }
+
+  const actions = (
+    <div className="dssn-dictee__actions">
+      {enregistre && (
+        <Components.FilePanel.Button
+          type="button"
+          className="dssn-dictee__bouton"
+          onClick={terminer}
+        >
+          {t('End the part')}
+        </Components.FilePanel.Button>
+      )}
+      {etat === 'erreur' && traduire && texte.current && (
+        <Components.FilePanel.Button
+          type="button"
+          className="dssn-dictee__bouton"
+          onClick={() => {
+            if (inserer(texte.current)) {
+              setMessage('');
+              changerEtat('terminee');
+            } else {
+              arreterDocumentFige();
+            }
+          }}
+        >
+          {t('Insert as is')}
+        </Components.FilePanel.Button>
+      )}
+      {fini && (
+        <>
+          <Components.FilePanel.Button
+            type="button"
+            className="dssn-dictee__bouton dssn-dictee__bouton--principal"
+            onClick={onContinuer}
+          >
+            {t('Continue — part {{part}}', { part: partie + 1 })}
+          </Components.FilePanel.Button>
+          <Components.FilePanel.Button
+            type="button"
+            className="dssn-dictee__bouton"
+            onClick={fermer}
+          >
+            {t('Close')}
+          </Components.FilePanel.Button>
+        </>
+      )}
+    </div>
+  );
+
+  const pied = (
+    <div className="dssn-dictee__sous">
+      <span className={message ? 'erreur' : undefined}>
+        {message || info[etat]}{' '}
+        {(enCours > 0 || etat === 'traduction') && (
+          <span className="dssn-dictee__miroir" />
+        )}
+      </span>
+      <span>{enregistre ? t('Esc: cancel') : t('Esc: close')}</span>
+    </div>
+  );
 
   return (
     <div
@@ -531,102 +609,105 @@ const Capsule = ({ partie, config, docId, onContinuer }: CapsuleProps) => {
       className="dssn-dictee"
       data-etat={etat}
       role="region"
-      aria-label="Dictée vocale"
+      aria-label={t('Voice dictation')}
     >
-      {/* Bloc gris, sur le modèle du bloc « Ajouter un audio » de Docs. */}
-      <div ref={blocRef} className="dssn-dictee__bloc">
-        <span className="dssn-dictee__micro" aria-hidden>
-          <IconeMicro />
-        </span>
-        <span className="dssn-dictee__etat" aria-live="polite">
-          Dictée · partie {partie} ·{' '}
-          <span ref={detailRef}>{libelle[etat] || 'écoute…'}</span>
-        </span>
-        <canvas ref={canvasRef} aria-hidden />
-        <span ref={tempsRef} className="dssn-dictee__temps" />
-        <div className="dssn-dictee__piste">
-          <div ref={rempliRef} className="dssn-dictee__rempli" />
-          <div ref={teteRef} className="dssn-dictee__tete" />
-          {reperes.map((r, i) => (
-            <div
-              key={i}
-              className={`dssn-dictee__repere ${r.etat}`}
-              style={{ left: `${Math.min(r.pos / limite, 1) * 100}%` }}
-            />
-          ))}
+      {/* Bloc gris : celui des blocs fichier de Docs (« Ajouter un audio »). */}
+      <div className="dssn-dictee__bloc" data-file-block="">
+        <div className="bn-file-block-content-wrapper">
+          <div className="bn-add-file-button dssn-dictee__ligne">
+            <div className="bn-add-file-button-icon dssn-dictee__micro">
+              <IconeMicro />
+            </div>
+            <div className="bn-add-file-button-text dssn-dictee__etat">
+              {t('Dictation · part {{part}}', { part: partie })} ·{' '}
+              <span ref={detailRef} aria-live="polite">
+                {libelle[etat]}
+              </span>
+            </div>
+            <canvas ref={canvasRef} aria-hidden />
+            <span ref={tempsRef} className="dssn-dictee__temps" />
+            <div className="dssn-dictee__piste" aria-hidden>
+              <div ref={rempliRef} className="dssn-dictee__rempli" />
+              <div ref={teteRef} className="dssn-dictee__tete" />
+              {reperes.map((r, i) => (
+                <div
+                  key={i}
+                  className={`dssn-dictee__repere ${r.etat}`}
+                  style={{ left: `${Math.min(r.pos / limite, 1) * 100}%` }}
+                />
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Panneau blanc, sur le modèle du panneau « Upload / Embed ». */}
+      {/* Panneau : le FilePanel de BlockNote, comme « Upload / Embed ». */}
       <div className="dssn-dictee__panneau">
-        <div className="dssn-dictee__actions">
-          {(enregistre || etat === 'attente') && (
-            <>
-              <label className="dssn-dictee__choix">
-                Insérer
-                <select
-                  value={cible}
-                  disabled={etat === 'attente'}
-                  title="Insérer le texte tel quel, ou traduit à la fin de la partie"
-                  onChange={(ev) => {
-                    cibleRef.current = ev.target.value;
-                    setCible(ev.target.value);
-                  }}
-                >
-                  {CIBLES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.libelle}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                className="principal"
-                onClick={terminer}
-                disabled={!enregistre}
-              >
-                <IconeStop /> Terminer la partie
-              </button>
-            </>
-          )}
-          {etat === 'traduction' && (
-            <span className="dssn-dictee__miroir dssn-dictee__miroir--large" />
-          )}
-          {(etat === 'terminee' || etat === 'erreur') && (
-            <>
-              {etat === 'erreur' && cible && texte.current && (
-                <button
-                  onClick={() => {
-                    inserer(texte.current);
-                    changerEtat('terminee');
-                  }}
-                >
-                  Insérer tel quel
-                </button>
-              )}
-              <button onClick={fermer}>Fermer</button>
-              <button className="principal" onClick={onContinuer} autoFocus>
-                <IconeRec /> Continuer — partie {partie + 1}
-              </button>
-            </>
-          )}
-        </div>
-
-        {cible && apercu && (
-          <div className="dssn-dictee__apercu">{finDeTexte(apercu, 220)}</div>
-        )}
-
-        <div className="dssn-dictee__sous">
-          <span className={message ? 'erreur' : undefined}>
-            {message || info[etat]}{' '}
-            {enCours > 0 && <span className="dssn-dictee__miroir" />}
-          </span>
-          <span>{enregistre ? 'Échap : annuler' : 'Échap : fermer'}</span>
-        </div>
+        <Components.FilePanel.Root
+          className="bn-panel"
+          defaultOpenTab={t('Dictate')}
+          openTab={onglet}
+          setOpenTab={(nom) => {
+            if (enregistre) {
+              setOnglet(nom);
+            }
+          }}
+          loading={false}
+          tabs={[
+            {
+              name: t('Dictate'),
+              tabPanel: (
+                <Components.FilePanel.TabPanel className="dssn-dictee__onglet">
+                  {actions}
+                  {pied}
+                </Components.FilePanel.TabPanel>
+              ),
+            },
+            {
+              name: t('Dictate and translate'),
+              tabPanel: (
+                <Components.FilePanel.TabPanel className="dssn-dictee__onglet">
+                  <label className="dssn-dictee__choix">
+                    {t('Translate into')}
+                    <select
+                      value={langueCible}
+                      disabled={!enregistre}
+                      onChange={(ev) => setLangueCible(ev.target.value)}
+                    >
+                      {CIBLES.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {t(c.libelle)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {apercu && (
+                    <div className="dssn-dictee__apercu">
+                      {finDeTexte(apercu, 220)}
+                    </div>
+                  )}
+                  {actions}
+                  {pied}
+                </Components.FilePanel.TabPanel>
+              ),
+            },
+          ]}
+        />
       </div>
     </div>
   );
 };
+
+/**
+ * Un menu, un panneau ou une fenêtre de Docs est ouvert (menu « / », panneau
+ * « Ajouter une image », barre de mise en forme…) : Échap lui revient.
+ */
+const menuOuvert = () =>
+  Array.from(
+    document.querySelectorAll(
+      '.bn-suggestion-menu, .bn-grid-suggestion-menu, .bn-panel, .bn-formatting-toolbar, .bn-link-toolbar, .mantine-Menu-dropdown, .mantine-Popover-dropdown, [role="dialog"], [role="listbox"]',
+    ),
+  ).some((element) => !element.closest('.dssn-dictee'));
 
 /** Onde en barres arrondies, les plus récentes à droite et plus vives. */
 const dessiner = (
@@ -665,18 +746,6 @@ const dessiner = (
   });
   ctx.globalAlpha = 1;
 };
-
-const IconeStop = () => (
-  <svg className="dssn-dictee__icone" viewBox="0 0 16 16" aria-hidden="true">
-    <rect x="3.5" y="3.5" width="9" height="9" rx="2" fill="currentColor" />
-  </svg>
-);
-
-const IconeRec = () => (
-  <svg className="dssn-dictee__icone" viewBox="0 0 16 16" aria-hidden="true">
-    <circle cx="8" cy="8" r="5" fill="currentColor" />
-  </svg>
-);
 
 const IconeMicro = () => (
   <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">

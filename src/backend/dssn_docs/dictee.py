@@ -12,6 +12,7 @@ l'utilisateur, la durée et le résultat. Voir dssn/DICTEE.md.
 import io
 import logging
 import math
+import re
 import time
 import wave
 from array import array
@@ -31,15 +32,29 @@ FREQUENCES = range(8000, 48001)
 SEUIL_SILENCE = 120
 # Longueur max du contexte transmis à Whisper (sa consigne est limitée).
 CONTEXTE_MAX = 400
-# Phrases que Whisper invente parfois sur du bruit (vues sur du français).
-HALLUCINATIONS = {
-    "sous-titrage st' 501",
-    "sous-titres réalisés par la communauté d'amara.org",
-    "sous-titrage société radio-canada",
-    "merci d'avoir regardé cette vidéo !",
-    "merci d'avoir regardé",
-    "...",
-}
+# Phrases que Whisper invente sur du bruit ou de la musique, apprises sur des
+# sous-titres de vidéos. Retirées seulement si elles forment TOUT le morceau.
+HALLUCINATIONS = [
+    re.compile(motif, re.IGNORECASE)
+    for motif in (
+        r"sous-titr(age|es|é)s?\b.*",
+        r".*amara\.org.*",
+        r"merci d'avoir regard[ée].*",
+        r"abonnez-vous.*",
+        r"(\.\s*)+",
+        r"\[?(musique|music|applaudissements|rires)\]?\.?",
+        r"♪+",
+    )
+]
+
+# Formules courtes que Whisper invente aussi sur de la musique ou du bruit. Dites
+# pour de vrai, elles tiennent dans un morceau court (moins de 3 s, pause
+# comprise) : elles ne sont retirées que d'un morceau plus long.
+FORMULES = re.compile(
+    r"(merci( beaucoup| à tous| à vous)?|au revoir|bonne (journée|soirée))\s*[.!]?",
+    re.IGNORECASE,
+)
+FORMULE_DUREE_MAX = 3.0
 
 
 class ErreurAudio(ValueError):
@@ -65,6 +80,7 @@ class Morceau:
 
     @property
     def muet(self):
+        """Le morceau ne contient que du silence ou un bruit très faible."""
         return self.niveau < SEUIL_SILENCE
 
 
@@ -160,10 +176,19 @@ def decompter(user_id, duree, maintenant=None):
 # --- Transcription ----------------------------------------------------------
 
 
-def nettoyer(texte: str) -> str:
-    """Retire les espaces superflus et les phrases inventées sur du bruit."""
+def nettoyer(texte: str, duree: float | None = None) -> str:
+    """Retire les espaces superflus et les phrases inventées sur du bruit.
+
+    `duree` (secondes d'audio du morceau) permet d'écarter aussi une formule
+    courte (« Merci. ») tirée d'un long morceau : c'est alors de la musique ou
+    du bruit, pas une phrase dite.
+    """
     texte = " ".join((texte or "").split())
-    if texte.lower().strip(" .") in {h.strip(" .") for h in HALLUCINATIONS}:
+    # Comparaison sans apostrophe typographique ni tiret ou puce en tête.
+    compare = texte.replace("\u2019", "'").lstrip("-\u2013\u2014\u2022* ")
+    if any(motif.fullmatch(compare) for motif in HALLUCINATIONS):
+        return ""
+    if duree is not None and duree >= FORMULE_DUREE_MAX and FORMULES.fullmatch(compare):
         return ""
     return texte
 
@@ -182,4 +207,4 @@ def transcrire(morceau: Morceau, langue: str, contexte: str = "") -> str:
         language=langue,
         **options,
     )
-    return nettoyer(reponse.text)
+    return nettoyer(reponse.text, morceau.duree)

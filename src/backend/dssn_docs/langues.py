@@ -26,7 +26,9 @@ LANGUES_AJOUTEES = [
 LANGUES_CONSERVEES = [
     "fr",  # French : langue officielle
     "ar",  # Arabic : enseignement franco-arabe, courriers religieux, pays arabes, OCI
-    "en",  # English : Gambie voisine, organisations internationales, bailleurs, États-Unis, Royaume-Uni
+    # English : Gambie voisine, organisations internationales, bailleurs,
+    # États-Unis, Royaume-Uni
+    "en",
     "pt",  # Portuguese : Guinée-Bissau et Cap-Vert voisins, Brésil
     "es",  # Spanish : enseigné au Sénégal, Espagne
     "ru",  # Russian : Russie
@@ -143,7 +145,9 @@ def appliquer_langues_traduction():
     (après une mise à jour) est simplement ignorée ; un test le signale.
     """
     origine = dict(LANGUES_DJANGO_ORIGINE)
-    selection = [(code, origine[code]) for code in LANGUES_CONSERVEES if code in origine]
+    selection = [
+        (code, origine[code]) for code in LANGUES_CONSERVEES if code in origine
+    ]
     deja = {code for code, _ in selection}
     selection += [(code, nom) for code, nom in LANGUES_AJOUTEES if code not in deja]
     global_settings.LANGUAGES = selection

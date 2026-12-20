@@ -41,9 +41,9 @@ rien d'autre que de `@/features/dssn/dictee`).
 | `src/backend/dssn_docs/migrations/0001_initial.py` | modèle non géré `Reglage` : aucune table, seulement la permission `view_reglage` |
 | `src/backend/dssn_docs/langues.py` | langues du menu « Traduire » de l'IA : 14 langues de Django conservées + wolof ajouté ; 85 retirées, gardées en commentaire |
 | `src/backend/dssn_docs/urls.py` | URL d'origine (`impress.urls`) + routes `api/v1.0/dssn/…` ; activé par `ROOT_URLCONF` dans `dssn_docs/settings.py` |
-| `src/backend/dssn_docs/dictee.py`, `views.py` | dictée vocale : contrôle de l'audio, quotas en minutes d'audio, transcription (voir `dssn/DICTEE.md`) |
-| `src/backend/dssn_docs/tests/` | 59 tests |
-| `src/frontend/apps/impress/src/features/dssn/dictee/` | enregistreur de dictée : découpage aux pauses, bloc + panneau, menu « / » |
+| `src/backend/dssn_docs/dictee.py`, `views.py`, `serializers.py`, `throttling.py` | dictée vocale : contrôle de l'audio (sérialiseur DRF), quotas en minutes d'audio, débit par agent (`UserRateThrottle`), transcription (voir `dssn/DICTEE.md`) |
+| `src/backend/dssn_docs/tests/` | 97 tests (dont 60 pour la dictée), `conftest.py` |
+| `src/frontend/apps/impress/src/features/dssn/dictee/` | enregistreur de dictée : découpage aux pauses (`decoupeur.ts`, 19 tests vitest dans `__tests__/`), micro, bloc + panneau repris des composants de Docs/BlockNote, placement, traductions (`i18n.ts`), menu « / » |
 
 ## Configuration requise (hors git)
 
@@ -71,3 +71,4 @@ Dictée vocale (éteinte par défaut) : `DSSN_DICTEE_ENABLED=True`, avec
 | 2026-12-20 | wolof dans le menu « Traduire » de l'IA (langue cible uniquement) |
 | 2026-12-20 | menu « Traduire » réduit à 15 langues : fr, wo, ar, en, pt, es, ru, zh-hans, de, it, ja, ko, tr, hi, sw |
 | 2026-12-20 | dictée vocale (développement) : endpoint, quotas en minutes, enregistreur dans l'éditeur, dictée traduite |
+| 2026-12-20 | dictée vocale : alignement sur le code de Docs (sérialiseur, débit DRF, `fetchAPI`/`APIError`, `FilePanel`, i18n) et validation de robustesse (sons et pannes, voir `dssn/DICTEE.md` § 2) |

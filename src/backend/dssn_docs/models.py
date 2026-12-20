@@ -16,3 +16,6 @@ class Reglage(models.Model):
         default_permissions = ("view",)
         verbose_name = "réglage de l'instance"
         verbose_name_plural = "réglages de l'instance"
+
+    def __str__(self):
+        return str(self._meta.verbose_name)

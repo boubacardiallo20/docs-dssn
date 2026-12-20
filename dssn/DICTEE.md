@@ -13,8 +13,12 @@ Voir aussi : [IA.md](IA.md) (fonctionnement de l'IA, limites d'usage), [ACTIONS-
 | 1. Taper `/dict` dans le document | 2. Dicter : le texte arrive à chaque pause |
 |---|---|
 | ![menu](images/dictee-1-menu.png) | ![en cours](images/dictee-2-en-cours.png) |
-| **3. Moins de 15 s : la barre passe à l'or** | **4. Fin de partie : bilan, « Continuer »** |
+| **3. Limite atteinte : rouge, « fin de phrase… »** | **4. Fin de partie : bilan, « Continuer »** |
 | ![alerte](images/dictee-3-alerte.png) | ![fin](images/dictee-4-fin.png) |
+| **5. Onglet « Dicter et traduire »** | **6. Même dessin que le bloc « Ajouter une image » de Docs** |
+| ![traduction](images/dictee-5-traduction.png) | ![comme Docs](images/dictee-6-comme-docs.png) |
+
+Captures faites avec une limite de partie ramenée à 40 s pour l'essai (2 min par défaut).
 
 1. Dans le document, il tape `/dict` (ou `/micro`, `/voix`) et choisit **Dictée vocale**.
 2. Le navigateur demande l'autorisation du micro, une seule fois.
@@ -24,13 +28,15 @@ Voir aussi : [IA.md](IA.md) (fonctionnement de l'IA, limites d'usage), [ACTIONS-
      - **or** dans les 15 dernières secondes (« encore 14 s ») ;
      - **rouge** à la limite : « fin de phrase… ». La dictée s'arrête alors à la prochaine pause, 5 s au plus, et ne coupe jamais au milieu d'une phrase.
    - Un **repère** apparaît sur la barre à chaque morceau envoyé. Il devient blanc quand son texte est revenu, rouge en cas d'échec.
-   - Sous le bloc, un **panneau blanc**, comme le panneau « Upload / Embed » de Docs, propose :
-     - **Insérer** : « Texte tel quel », « → Wolof », « → Anglais », « → Arabe », « → Portugais » ou « → Espagnol » ;
+   - Sous le bloc, un **panneau à onglets**, le même que « Télécharger / Intégrer » des blocs image et audio (composant `FilePanel` de BlockNote) :
+     - **Dicter** : texte tel quel ;
+     - **Dicter et traduire** : choix de la langue (wolof, anglais, arabe, portugais, espagnol) et aperçu du texte reconnu ;
      - le bouton **Terminer la partie**.
 4. **Texte tel quel** : chaque phrase est insérée au curseur environ 1 s après la pause. Le bloc descend avec le texte, et la page défile si besoin.
 5. **Traduit** : le texte reconnu s'affiche dans le panneau pendant la dictée. À la fin de la partie, il est traduit **d'un seul bloc**, ce qui donne une meilleure traduction, puis inséré.
 6. En fin de partie, le bilan s'affiche (« 6 morceaux · 0:44 de dictée · relisez avant de valider ») avec **Continuer — partie 2** et **Fermer**.
-7. **Échap** annule la partie en cours ; le texte déjà inséré reste. **Ctrl+Z** annule une insertion.
+7. **Échap** annule la partie en cours ; le texte déjà inséré reste. Si un menu ou un panneau de Docs est ouvert (menu « / », panneau d'image…), Échap le ferme lui, sans toucher à la dictée. **Ctrl+Z** annule une insertion.
+8. Le texte s'écrit **là où est le curseur** : si l'agent clique ailleurs dans le document pendant la dictée, la suite s'écrit à ce nouvel endroit, et l'enregistreur le suit.
 
 Le bloc **ne fait pas partie du document**. Il n'est ni enregistré, ni visible des autres personnes qui éditent en même temps. Seul le texte inséré l'est.
 
@@ -62,8 +68,54 @@ Mesures faites un dimanche soir : sous forte charge, ce sera plus lent.
 | Texte tel quel | ✅ 6 à 7 morceaux, tous HTTP 200, texte inséré au bon endroit entre deux paragraphes existants. Transcription très fidèle, ponctuation et guillemets compris |
 | Limite de partie | ✅ or à 25 s, rouge à 40 s, arrêt à la pause suivante (0:44) |
 | Traduit en wolof | ✅ 7 morceaux, puis **un seul** appel `ai-translate` (HTTP 200), texte wolof inséré. ⚠️ Beaucoup de mots français restent (« île volcanique », « coulées de lave ») : à faire relire, comme dans les tests de [PISTES.md](PISTES.md) |
-| Tests automatiques du backend | ✅ 22 tests (`dssn_docs/tests/test_dictee.py`), 59 au total |
-| Types et style du frontend | ✅ `tsc` et `eslint` sans erreur |
+| Tests automatiques du backend | ✅ 60 tests (`dssn_docs/tests/test_dictee.py`), 97 au total ; `ruff` et `pylint` (10/10) sans remarque |
+| Tests automatiques du frontend | ✅ 19 tests vitest du découpage (`decoupeur.test.ts`) ; `tsc` et `eslint` sans erreur |
+
+### Robustesse (20/12/2026, navigateur automatisé, faux micro)
+
+Chaque essai crée un document, ouvre la dictée sous un paragraphe existant et rejoue un son préparé avec `ffmpeg` à partir de l'extrait ci-dessus.
+
+**Sons**
+
+| Son | Niveau moyen | Résultat |
+|---|---|---|
+| Voix normale, 25 s | −25 dBFS | ✅ 3 à 4 morceaux, texte fidèle inséré entre les deux paragraphes |
+| Voix faible (−15 dB) | −40 dBFS | ✅ même texte |
+| Voix très faible (−30 dB), micro loin | −55 dBFS | ✅ même texte : le seuil suit le bruit de fond |
+| Voix + bruit rose | −25 dBFS | ✅ 5 morceaux, même texte |
+| Voix saturée (×25, écrêtée) | −4 dBFS | ✅ texte correct ; pauses moins nettes, coupure forcée à 25 s |
+| Parole continue sans pauses, 45 s | −24 dBFS | ✅ 2 morceaux (coupure forcée au moment le plus calme), rien de perdu |
+| Un seul groupe de mots (1,8 s) | — | ✅ « et anciennement Good Hope Island, » |
+| Silence | −91 dBFS | ✅ aucun envoi, message « Aucune voix entendue : vérifiez le micro » |
+| Bruit seul (souffle + 50 Hz) | −32 dBFS | ✅ 1 envoi, rien d'inséré, message « Aucun mot reconnu (bruit, musique ?) » |
+| Musique seule | −18 dBFS | ⚠️ Whisper invente parfois une phrase (« Merci. », « – Sous-titrage FR 2021 ») : filtrées ; d'autres peuvent passer. Ctrl+Z les retire |
+
+**Comportements et pannes**
+
+| Situation | Résultat |
+|---|---|
+| Terminer tout de suite, Continuer (partie 2), Fermer | ✅ |
+| Échap pendant l'écoute | ✅ partie annulée, message clair, micro libéré |
+| Échap pour fermer le menu « / » ou le panneau « Ajouter une image » pendant la dictée | ✅ seul le menu se ferme, la dictée continue |
+| Micro refusé par le navigateur | ✅ « Le micro n'est pas autorisé : autorisez-le… » |
+| Aucun micro | ✅ « Aucun micro n'a été trouvé sur cet ordinateur. » |
+| Service de transcription en panne (502) | ✅ repères rouges, « Le service de transcription ne répond pas. », rien d'inséré |
+| Coupure réseau | ✅ « Un morceau n'a pas pu être transcrit. » |
+| Quota atteint (429) | ✅ message du serveur (« Quota de dictée atteint… ») et arrêt de l'écoute |
+| Traduction en panne | ✅ message, bouton « Insérer tel quel » qui garde le texte dicté |
+| Agent sans droit IA sur le document, dictée désactivée | ✅ pas d'entrée « Dictée vocale » dans le menu |
+| Changer de document pendant la dictée | ✅ l'enregistreur disparaît, le micro est libéré, rien ne redémarre |
+| Fin de partie (limite 40 s) | ✅ vert, or, rouge, arrêt à la pause suivante (0:44) |
+| Dans tous les cas | ✅ micro libéré à la fin (piste `ended`), aucune erreur JavaScript |
+
+Défauts trouvés par ces essais et corrigés :
+- le panneau cachait le paragraphe suivant ;
+- Échap n'annulait pas, car l'éditeur la traite déjà ;
+- Échap sur le panneau d'image annulait la dictée ;
+- les messages d'erreur étaient remplacés par un message générique ;
+- « insérée ✓ » s'affichait alors que rien n'avait été reconnu.
+
+Non essayé en automatique : document qui passe en lecture seule pendant la dictée (le code arrête la dictée avec un message), micro débranché en cours (idem).
 
 **Reste à mesurer avec de vraies dictées :** 10 enregistrements au micro, en français parlé au Sénégal, avec noms propres et sigles (DGID, CNSS, noms de communes). Relever les erreurs dans un tableau ici.
 
@@ -122,8 +174,10 @@ Valeurs à ajuster après l'essai.
 
 ```
 Navigateur — features/dssn/dictee/
-  enregistreur.ts : micro → 16 kHz → trames 20 ms → coupe aux pauses → WAV
-  DicteeDSSN.tsx  : bloc + panneau, barre, onde, insertion au curseur
+  decoupeur.ts    : 16 kHz → trames 20 ms → coupe aux pauses → WAV (sans navigateur, testé)
+  enregistreur.ts : micro (AudioWorklet) → découpeur ; libère le micro dans tous les cas
+  DicteeDSSN.tsx  : bloc + panneau (classes et FilePanel de Docs), barre, onde, insertion
+  api.ts          : fetchAPI, APIError, react-query, comme les appels d'origine
    │  POST multipart : audio (WAV), langue, contexte
    ▼
 Backend Docs — dssn_docs/
@@ -138,7 +192,8 @@ Dictée traduite : en fin de partie, POST /api/v1.0/documents/<id>/ai-translate/
 ```
 
 - **Rien n'est conservé :** ni l'audio, ni le texte côté serveur. Les journaux notent l'utilisateur, la durée et le nombre de caractères, **jamais le contenu**.
-- **Phrases inventées par Whisper sur du bruit** (« Sous-titrage ST' 501 », « Merci d'avoir regardé »…) : elles sont retirées si elles constituent tout le texte d'un morceau.
+- **Phrases inventées par Whisper sur du bruit** (« Sous-titrage ST' 501 », « Merci d'avoir regardé »…) : elles sont retirées si elles constituent tout le texte d'un morceau. Une formule courte seule (« Merci. ») n'est retirée que si elle sort d'un morceau de 3 s ou plus : dite pour de vrai, elle est gardée.
+- **Reprise du code de Docs :** contrôle des champs par un sérialiseur DRF, débit par agent par un `UserRateThrottle` (portée `dssn_dictee`), erreurs renvoyées en `{"detail": …}` ; côté navigateur, `fetchAPI`/`APIError`, `useQuery`, textes en anglais traduits par `addResourceBundle`, dessin par les classes des blocs fichier et le `FilePanel` de BlockNote.
 - **Fournisseur :** le même que l'IA (`OPENAI_SDK_BASE_URL`, `OPENAI_SDK_API_KEY`). Pour changer d'hébergement, seule l'adresse change.
 
 ### Fichiers
@@ -148,7 +203,8 @@ Dictée traduite : en fin de partie, POST /api/v1.0/documents/<id>/ai-translate/
 | Réglages | `src/backend/dssn_docs/settings.py` (`DSSN_DICTEE_*`, `ROOT_URLCONF`) | Non |
 | Routes | `src/backend/dssn_docs/urls.py` (inclut `impress.urls`) | Non |
 | Contrôles, quotas, transcription | `src/backend/dssn_docs/dictee.py`, `views.py` | Non |
-| Tests | `src/backend/dssn_docs/tests/test_dictee.py` (22 tests) | Non |
+| Contrôle des champs, débit | `src/backend/dssn_docs/serializers.py`, `throttling.py` | Non |
+| Tests | `src/backend/dssn_docs/tests/test_dictee.py` (60 tests), `conftest.py` ; `features/dssn/dictee/__tests__/` (19 tests vitest) | Non |
 | Enregistreur, bloc, menu | `src/frontend/apps/impress/src/features/dssn/dictee/` | Non (ajout) |
 | Affichage dans l'éditeur | `features/docs/doc-editor/components/BlockNoteEditor.tsx` : 2 lignes `DSSN` | **Oui** ([MODIFS.md](MODIFS.md)) |
 | Entrée du menu « / » | `features/docs/doc-editor/components/BlockNoteSuggestionMenu.tsx` : 2 lignes `DSSN` | **Oui** ([MODIFS.md](MODIFS.md)) |
@@ -165,6 +221,7 @@ L'entrée « Dictée vocale » n'apparaît que si le backend répond `active: tr
 | `DSSN_DICTEE_MORCEAU_MAX_SECONDES` | 30 | durée max d'un morceau reçu |
 | `DSSN_DICTEE_PARTIE_MAX_SECONDES` | 120 | durée d'une partie (barre de progression) |
 | `DSSN_DICTEE_QUOTA_MINUTES_HEURE` / `_JOUR` | 30 / 120 | quotas par agent |
+| `DSSN_DICTEE_THROTTLE_RATE` | `120/minute` | nombre d'envois par agent, silences compris (garde-fou) |
 
 La dictée n'est active que si `DSSN_DICTEE_ENABLED`, `AI_FEATURE_ENABLED`, `OPENAI_SDK_BASE_URL` et `OPENAI_SDK_API_KEY` sont tous renseignés (un fournisseur Mistral seul ne suffit pas).
 
@@ -196,7 +253,7 @@ La dictée n'est active que si `DSSN_DICTEE_ENABLED`, `AI_FEATURE_ENABLED`, `OPE
 À faire aussi :
 - **Message d'information avant la première dictée :** « l'enregistrement est envoyé à [fournisseur] pour être transcrit ; il n'est pas conservé ».
 - **Taille des envois :** vérifier `client_max_body_size` côté Nginx et Ingress (4 Mo par morceau suffisent).
-- **Traductions :** les textes de l'interface sont en français, sans traduction (i18n). À traduire si l'interface est utilisée dans une autre langue.
+- **Traductions :** les textes de l'interface sont écrits en anglais et traduits en français (`i18n.ts`), comme dans Docs. Ajouter les autres langues au besoin.
 - **Raccourci clavier** pour lancer la dictée sans passer par le menu « / » : à choisir sans conflit avec le navigateur.
 - **Essai complet sur Firefox,** avec un vrai micro.
 

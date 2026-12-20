@@ -12,11 +12,10 @@ from rest_framework.views import APIView
 from core import models
 
 from . import dictee
+from .serializers import DicteeSerializer
+from .throttling import DicteeThrottle
 
 logger = logging.getLogger(__name__)
-
-# Taille max d'un morceau : 30 s de WAV 48 kHz 16 bits mono ≈ 2,9 Mo.
-TAILLE_MAX = 4 * 1024 * 1024
 
 
 class ConfigDssnView(APIView):
@@ -25,6 +24,7 @@ class ConfigDssnView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
+        """Indique si la dictée est disponible et ses limites."""
         active = dictee.dictee_active()
         return Response(
             {
@@ -48,8 +48,10 @@ class DicteeView(APIView):
 
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [parsers.MultiPartParser]
+    throttle_classes = [DicteeThrottle]
 
     def _document(self, request, pk):
+        """Le document et les droits de l'agent dessus (404 s'il ne le voit pas)."""
         try:
             document = models.Document.objects.get(pk=pk)
         except (models.Document.DoesNotExist, ValueError) as erreur:
@@ -60,6 +62,7 @@ class DicteeView(APIView):
         return document, capacites
 
     def post(self, request, pk):
+        """Transcrit un morceau de dictée et renvoie le texte."""
         if not dictee.dictee_active():
             raise Http404
 
@@ -71,26 +74,13 @@ class DicteeView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        langue = request.data.get("langue", "fr")
-        if langue not in settings.DSSN_DICTEE_LANGUES:
-            return Response(
-                {"detail": f"Langue non disponible pour la dictée : {langue}."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        fichier = request.FILES.get("audio")
-        if fichier is None:
-            return Response(
-                {"detail": "Aucun audio reçu."}, status=status.HTTP_400_BAD_REQUEST
-            )
-        if fichier.size > TAILLE_MAX:
-            return Response(
-                {"detail": "Morceau audio trop volumineux."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        serializer = DicteeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        donnees = serializer.validated_data
+        langue = donnees["langue"]
 
         try:
-            morceau = dictee.lire_morceau(fichier.read())
+            morceau = dictee.lire_morceau(donnees["audio"].read())
         except dictee.ErreurAudio as erreur:
             return Response({"detail": str(erreur)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -121,9 +111,7 @@ class DicteeView(APIView):
             )
 
         try:
-            texte = dictee.transcrire(
-                morceau, langue, str(request.data.get("contexte", ""))
-            )
+            texte = dictee.transcrire(morceau, langue, donnees["contexte"])
         except Exception:  # pylint: disable=broad-exception-caught
             logger.exception("dictée : échec du fournisseur (user=%s)", utilisateur)
             return Response(

@@ -1,4 +1,5 @@
 import { DefaultReactSuggestionItem } from '@blocknote/react';
+import { t } from 'i18next';
 
 import { useDicteeStore } from './useDicteeStore';
 
@@ -19,10 +20,10 @@ export const getDicteeSlashMenuItems = (): DefaultReactSuggestionItem[] =>
   useDicteeStore.getState().disponible
     ? [
         {
-          title: 'Dictée vocale',
-          subtext: 'Dicter au micro, texte tel quel ou traduit',
+          title: t('Voice dictation'),
+          subtext: t('Dictate with the microphone, as is or translated'),
           aliases: ['dictee', 'dictée', 'micro', 'voix', 'dictation', 'audio'],
-          group: 'Dictée',
+          group: t('Dictation'),
           icon: <IconeMicro />,
           onItemClick: () => useDicteeStore.getState().ouvrir(),
         },

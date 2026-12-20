@@ -39,7 +39,15 @@ CATEGORIES = (
     ),
     (
         "Documents, médias et conversion",
-        ("DOCUMENT_", "AWS_", "MEDIA_", "STORAGES", "STATIC", "CONVERSION_", "TRASHBIN_"),
+        (
+            "DOCUMENT_",
+            "AWS_",
+            "MEDIA_",
+            "STORAGES",
+            "STATIC",
+            "CONVERSION_",
+            "TRASHBIN_",
+        ),
     ),
     ("Courriels", ("EMAIL_",)),
     ("Langues", ("LANGUAGE", "TIME_ZONE", "USE_I18N", "USE_TZ", "PARLER_", "LOCALE")),
@@ -112,7 +120,7 @@ def variables_env():
     L'analyse se fait sur le code source d'origine : elle suit donc
     automatiquement les réglages ajoutés ou renommés par une mise à jour.
     """
-    from impress import settings as reglages_amont  # noqa: PLC0415
+    from impress import settings as reglages_amont  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
 
     resultat = {}
     arbre = ast.parse(inspect.getsource(reglages_amont))

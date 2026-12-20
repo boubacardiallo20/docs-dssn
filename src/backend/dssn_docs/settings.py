@@ -57,8 +57,24 @@ def _reglages_dssn():
         ),
     }
 
+
 # Langues du menu « Traduire » de l'IA : sélection DSSN + wolof (voir langues.py).
 appliquer_langues_traduction()
+
+
+def _avec_debits_dssn(rest_framework):
+    """REST_FRAMEWORK d'origine + débit (nombre de requêtes) de la dictée.
+
+    Même mécanisme que les débits d'origine (« user_list_burst »…) : la
+    classe dssn_docs.throttling.DicteeThrottle lit la clé « dssn_dictee ».
+    Il borne aussi les morceaux muets, qui ne comptent pas dans le quota en
+    minutes d'audio.
+    """
+    debits = dict(rest_framework.get("DEFAULT_THROTTLE_RATES", {}))
+    debits["dssn_dictee"] = values.Value(
+        "120/minute", environ_name="DSSN_DICTEE_THROTTLE_RATE", environ_prefix=None
+    )
+    return {**rest_framework, "DEFAULT_THROTTLE_RATES": debits}
 
 
 def _deriver(classe):
@@ -70,6 +86,7 @@ def _deriver(classe):
             "__module__": __name__,
             "__doc__": f"{classe.__name__} d'origine + applications DSSN.",
             "INSTALLED_APPS": [*classe.INSTALLED_APPS, *DSSN_APPS],
+            "REST_FRAMEWORK": _avec_debits_dssn(classe.REST_FRAMEWORK),
             **_reglages_dssn(),
         },
     )
