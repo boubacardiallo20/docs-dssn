@@ -129,11 +129,8 @@ refused » sur `media-auth`), alors que leur envoi fonctionne.
 
 ## 7. IA
 
-Aucun fournisseur par défaut ; API compatible OpenAI (`OPENAI_SDK_*`) ou
-Mistral (`MISTRAL_SDK_*`). Branché sur Albert (DINUM),
-modèle `gemma-4-31b-it`, dans `common.local`. Interface « legacy » (MIT)
-active, interface BlockNote (GPL) désactivée. Logs : `docker compose logs
-app-dev | grep -E "ai-|albert"` ; traçage détaillé possible avec Langfuse.
+Tout est regroupé dans [IA.md](IA.md) : configuration, limites
+d'utilisation, langues de traduction, qualité mesurée, journaux.
 
 ## 8. Écarts relevés dans la documentation d'origine
 

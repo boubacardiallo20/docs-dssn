@@ -108,7 +108,8 @@ D'après `load-testing.md` :
 3. **Les workers yhub.** Le débit d'enregistrement vaut
    `YHUB_TASK_CONCURRENCY` × le nombre de workers.
 4. **Les limites par utilisateur.** L'API accepte 80 requêtes par minute et
-   par utilisateur sur les documents, et l'IA 3 par minute (50 par heure).
+   par utilisateur sur les documents, et l'IA 3 par minute et par utilisateur
+   (5 par document) ; détail dans [IA.md](IA.md), section 3.
 
 Les outils de test de charge sont fournis : `src/loadtest/` et la
 configuration `DJANGO_CONFIGURATION=LoadTest`. Il faut les lancer sur
