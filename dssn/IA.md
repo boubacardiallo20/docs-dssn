@@ -238,4 +238,6 @@ configuré.
 - Dictée vocale avec `whisper-large-v3`.
 - Fournisseur d'IA hébergé au Sénégal pour la production.
 - Consignes adaptées au contexte administratif sénégalais (section 1).
-- Retirer « Emojifier » du menu, peu adapté aux documents administratifs ?
+- Nouvelles actions pour l'administration (style administratif, courrier,
+  note de synthèse, procès-verbal, langage clair, vérification) et retrait
+  d'« Emojifier » : plan détaillé dans [ACTIONS-IA.md](ACTIONS-IA.md).

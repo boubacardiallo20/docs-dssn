@@ -207,6 +207,7 @@ signature**.
 | Court terme | Wolof dans le menu « Traduire » | aucun | ✔️ |
 | Court terme | Réduire la liste des langues de traduction | aucun | ✔️ |
 | Court terme | Interface en wolof | traductions (Crowdin) | 🔲 |
+| Court terme | Nouvelles actions d'IA pour l'administration ([ACTIONS-IA.md](ACTIONS-IA.md)) | aucun pour les consignes ; `AIButtonMIT.tsx` pour le menu | 🔲 |
 | Moyen terme | Modèles de documents officiels | à étudier | 🔲 |
 | Moyen terme | Filigrane et mentions de diffusion | à étudier | 🔲 |
 | Moyen terme | Export PDF/A | à étudier | 🔲 |
