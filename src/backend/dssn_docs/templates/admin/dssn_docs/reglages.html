@@ -1,0 +1,90 @@
+{% extends "admin/base_site.html" %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  .dssn-resume { margin: 0 0 1rem; color: var(--body-quiet-color); }
+  .dssn-resume strong { color: var(--body-fg); }
+  .dssn-recherche { margin: 0 0 1.5rem; display: flex; gap: .5rem; }
+  .dssn-recherche input[type=search] { min-width: 22rem; }
+  .dssn-reglages { width: 100%; margin-bottom: 2rem; table-layout: fixed; }
+  .dssn-reglages th { width: 32%; overflow-wrap: anywhere; }
+  .dssn-reglages td.source { width: 9rem; }
+  .dssn-reglages pre {
+    margin: 0; white-space: pre-wrap; word-break: break-word;
+    font-size: .8rem; background: none; padding: 0;
+  }
+  .dssn-variables { font-weight: normal; font-size: .7rem; color: var(--body-quiet-color); margin-top: .2rem; }
+  .dssn-badge {
+    display: inline-block; padding: .1rem .45rem; border-radius: .25rem;
+    font-size: .7rem; font-weight: 600; text-transform: uppercase;
+  }
+  .dssn-badge--env { background: #00853F; color: #fff; }
+  .dssn-badge--defaut { background: var(--darkened-bg); color: var(--body-quiet-color); }
+  .dssn-badge--secret { background: #E31B23; color: #fff; }
+</style>
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Accueil</a>
+  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+  &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  <p class="dssn-resume">
+    Version <strong>{{ version|default:"?" }}</strong> ·
+    module <strong>{{ module }}</strong> ·
+    configuration <strong>{{ configuration }}</strong> ·
+    <strong>{{ total }}</strong> réglages affichés,
+    dont <strong>{{ nb_env }}</strong> définis par l'environnement.
+    Lecture seule : les réglages se changent dans les variables
+    d'environnement, puis en redémarrant le backend.
+  </p>
+  <p class="dssn-resume">
+    Cette page couvre le <strong>backend Django</strong> (et Celery, qui
+    partage ses réglages). Les autres services ont leurs propres variables,
+    absentes ici : serveur de collaboration (<code>YHUB_*</code>),
+    y-provider, construction du frontend (<code>SW_DEACTIVATED</code>,
+    <code>PUBLISH_AS_MIT</code>…), Keycloak, Nginx. Liste complète :
+    <code>documentation/env.md</code>.
+  </p>
+
+  <form class="dssn-recherche" method="get">
+    <input type="search" name="q" value="{{ recherche }}"
+           placeholder="Rechercher un réglage (ex. AI_, OIDC, THEME)" autofocus>
+    <input type="submit" value="Rechercher">
+    {% if recherche %}<a href="?">Tout afficher</a>{% endif %}
+  </form>
+
+  {% for titre, lignes in groupes %}
+    <div class="module">
+      <table class="dssn-reglages">
+        <caption>{{ titre }} ({{ lignes|length }})</caption>
+        <tbody>
+        {% for ligne in lignes %}
+          <tr>
+            <th scope="row"><code>{{ ligne.nom }}</code>
+              {% if ligne.variables %}<div class="dssn-variables">variable{{ ligne.variables|length|pluralize }} : {{ ligne.variables|join:", " }}</div>{% endif %}
+            </th>
+            <td class="source">
+              {% if ligne.depuis_env %}
+                <span class="dssn-badge dssn-badge--env" title="Valeur donnée par une variable d'environnement">env</span>
+              {% else %}
+                <span class="dssn-badge dssn-badge--defaut" title="Valeur par défaut du code">défaut</span>
+              {% endif %}
+              {% if ligne.secret %}<span class="dssn-badge dssn-badge--secret" title="Secret : valeur masquée">secret</span>{% endif %}
+            </td>
+            <td><pre>{{ ligne.valeur }}</pre></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% empty %}
+    <p>Aucun réglage ne correspond à « {{ recherche }} ».</p>
+  {% endfor %}
+</div>
+{% endblock %}

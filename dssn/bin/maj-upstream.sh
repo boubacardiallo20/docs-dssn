@@ -17,4 +17,11 @@ comm -12 <(git diff --name-only "$actuel" dssn -- . ':(exclude)dssn' | sort) \
 git checkout -q dssn
 git merge --no-ff -m "⬆️(dssn) mise à jour upstream $actuel → $tag" "$tag" || {
   echo; echo "Conflits à résoudre (git status), puis : git commit"; exit 1; }
-echo "Fusion réussie. Pensez à noter la mise à jour dans dssn/MODIFS.md."
+echo "Fusion réussie. Vérification des ajouts DSSN…"
+if bash dssn/bin/tests-dssn.sh; then
+  echo "✅ Ajouts DSSN fonctionnels. Notez la mise à jour dans dssn/MODIFS.md."
+else
+  echo "❌ Un ajout DSSN ne fonctionne plus avec $tag : corriger avant d'aller plus loin." >&2
+  echo "   (revenir en arrière : git reset --hard HEAD~1)" >&2
+  exit 1
+fi

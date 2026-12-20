@@ -19,6 +19,20 @@ fichier `THEME_CUSTOMIZATION_FILE_PATH`). Un fichier neuf dans `dssn/` ne
 crée jamais de conflit lors d'une mise à jour. Chaque fichier d'origine qu'on
 doit quand même modifier est noté dans [MODIFS.md](MODIFS.md).
 
+## Code ajouté au backend
+
+Le code Python ajouté est dans `src/backend/dssn_docs/` (une application
+Django neuve). Il est activé sans toucher aux réglages d'origine par
+`DJANGO_SETTINGS_MODULE=dssn_docs.settings`, qui hérite de chaque
+configuration de `impress.settings`. Détails : [MODIFS.md](MODIFS.md).
+
+Pages ajoutées :
+
+- admin → **DSSN › Réglages de l'instance** (`/admin/dssn_docs/reglage/`) :
+  tous les réglages du backend, leur variable d'environnement, leur source
+  (env / défaut), secrets masqués. Accès : superutilisateur, ou staff avec la
+  permission « Can view réglage de l'instance ».
+
 ## Commandes
 
 ```bash
@@ -27,6 +41,9 @@ bash dssn/bin/modifs-upstream.sh
 
 # Passer à une nouvelle version officielle (par défaut : la dernière stable)
 bash dssn/bin/maj-upstream.sh          # ou : bash dssn/bin/maj-upstream.sh v6.3.0
+
+# Tester les ajouts DSSN (fait aussi automatiquement après chaque mise à jour)
+bash dssn/bin/tests-dssn.sh
 
 # Voir l'historique de nos seules modifications
 git log --oneline v6.2.0..dssn

@@ -24,3 +24,33 @@ où un conflit peut apparaître. La liste réelle : `bash dssn/bin/modifs-upstre
 | `dssn/MODIFS.md` | ce registre |
 | `dssn/bin/maj-upstream.sh` | fusion d'une nouvelle version officielle |
 | `dssn/bin/modifs-upstream.sh` | liste des fichiers d'origine modifiés |
+| `dssn/bin/tests-dssn.sh` | tests des ajouts DSSN (lancé par `maj-upstream.sh` après chaque fusion) |
+
+## Fichiers ajoutés ailleurs (nouveaux, jamais en conflit)
+
+| Fichier | Rôle |
+|---|---|
+| `src/backend/dssn_docs/` | application Django des ajouts DSSN |
+| `src/backend/dssn_docs/settings.py` | reprend chaque configuration d'origine (`impress.settings`) et ajoute `dssn_docs` à `INSTALLED_APPS` |
+| `src/backend/dssn_docs/admin.py`, `reglages.py`, `templates/` | page admin « DSSN › Réglages de l'instance » (lecture seule, secrets masqués) |
+| `src/backend/dssn_docs/migrations/0001_initial.py` | modèle non géré `Reglage` : aucune table, seulement la permission `view_reglage` |
+| `src/backend/dssn_docs/tests/` | 18 tests |
+
+## Configuration requise (hors git)
+
+Les ajouts backend ne s'activent que si l'environnement contient :
+
+```
+DJANGO_SETTINGS_MODULE=dssn_docs.settings
+```
+
+- dev : dans `env.d/development/common.local` (fait le 20/12/2026) ;
+- production : dans les variables du backend (à la place de `impress.settings`).
+
+Puis : `python manage.py migrate dssn_docs`.
+
+## Historique des ajouts
+
+| Date | Ajout |
+|---|---|
+| 2026-12-20 | page admin « Réglages de l'instance » |

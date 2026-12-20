@@ -104,3 +104,35 @@ code tant qu'on peut l'éviter ailleurs.
   système.
 - **Suivi** : Docs sort une version mineure environ toutes les 2 à 4 semaines ;
   lire `UPGRADE.md` et `CHANGELOG.md` avant chaque fusion.
+
+## 6. Installation locale (20/12/2026)
+
+`make bootstrap` fonctionne, avec des contournements dus à la clé exFAT
+(pas de liens symboliques), sans modifier de fichier suivi :
+
+- gabarits de courriels : `docker compose run --rm --user root -v /app/src/mail/node_modules -w /app/src/mail node sh -c "yarn install && yarn build"` ;
+- cache Next.js `.next` et port Keycloak-postgres (5433 pris par un autre
+  projet → 5434) : dans `compose.override.yml` (local, ignoré par git) ;
+- `make demo` attend une confirmation : `make resetdb FLUSH_ARGS=--no-input`
+  puis `docker compose run --rm app-dev python manage.py create_demo`.
+
+Accès : http://localhost:3000 (impress / impress), admin
+http://localhost:8071/admin (admin@example.com / admin) — **ouvrir l'admin
+en navigation privée** : la session est partagée sur `localhost`, se
+connecter à l'admin déconnecte de Docs.
+
+## 7. IA
+
+Aucun fournisseur par défaut ; API compatible OpenAI (`OPENAI_SDK_*`) ou
+Mistral (`MISTRAL_SDK_*`). Branché sur Albert (DINUM),
+modèle `gemma-4-31b-it`, dans `common.local`. Interface « legacy » (MIT)
+active, interface BlockNote (GPL) désactivée. Logs : `docker compose logs
+app-dev | grep -E "ai-|albert"` ; traçage détaillé possible avec Langfuse.
+
+## 8. Écarts relevés dans la documentation d'origine
+
+- `documentation/installation/compose.md` utilise encore `AI_BASE_URL` /
+  `AI_API_KEY` (renommés `OPENAI_SDK_*`).
+- `documentation/env.md` nomme `SPECTACULAR_SETTINGS_ENABLE_DJANGO_DEPLOY_CHECK`
+  et `STORAGES_STATICFILES_BACKEND`, mais le code (sans `environ_prefix`)
+  lit `DJANGO_SPECTACULAR_…` et `DJANGO_STORAGES_…`.
