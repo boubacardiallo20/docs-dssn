@@ -121,6 +121,12 @@ http://localhost:8071/admin (admin@example.com / admin) — **ouvrir l'admin
 en navigation privée** : la session est partagée sur `localhost`, se
 connecter à l'admin déconnecte de Docs.
 
+**Après tout redémarrage du backend** (`up --force-recreate app-dev`),
+redémarrer aussi Nginx : `docker compose restart nginx`. Le Nginx de dev
+résout l'adresse de `app-dev` une seule fois, au démarrage ; sinon
+l'affichage des images et pièces jointes échoue (erreur 500, « Connection
+refused » sur `media-auth`), alors que leur envoi fonctionne.
+
 ## 7. IA
 
 Aucun fournisseur par défaut ; API compatible OpenAI (`OPENAI_SDK_*`) ou
