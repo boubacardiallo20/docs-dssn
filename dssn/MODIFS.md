@@ -32,7 +32,7 @@ où un conflit peut apparaître. La liste réelle : `bash dssn/bin/modifs-upstre
 |---|---|
 | `src/backend/dssn_docs/` | application Django des ajouts DSSN |
 | `src/backend/dssn_docs/settings.py` | reprend chaque configuration d'origine (`impress.settings`) et ajoute `dssn_docs` à `INSTALLED_APPS` |
-| `src/backend/dssn_docs/admin.py`, `reglages.py`, `templates/` | page admin « DSSN › Réglages de l'instance » (lecture seule, secrets masqués) |
+| `src/backend/dssn_docs/admin.py`, `reglages.py`, `templates/` | page admin « Paramètres de Docs › Réglages de l'instance » (lecture seule, secrets masqués) |
 | `src/backend/dssn_docs/migrations/0001_initial.py` | modèle non géré `Reglage` : aucune table, seulement la permission `view_reglage` |
 | `src/backend/dssn_docs/tests/` | 18 tests |
 

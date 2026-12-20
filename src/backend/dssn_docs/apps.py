@@ -4,8 +4,8 @@ from django.apps import AppConfig
 
 
 class DssnDocsConfig(AppConfig):
-    """Application des ajouts DSSN à Docs."""
+    """Ajouts à Docs (section d'admin « Paramètres de Docs »)."""
 
     name = "dssn_docs"
-    verbose_name = "DSSN"
+    verbose_name = "Paramètres de Docs"
     default_auto_field = "django.db.models.BigAutoField"

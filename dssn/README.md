@@ -28,7 +28,7 @@ configuration de `impress.settings`. Détails : [MODIFS.md](MODIFS.md).
 
 Pages ajoutées :
 
-- admin → **DSSN › Réglages de l'instance** (`/admin/dssn_docs/reglage/`) :
+- admin → **Paramètres de Docs › Réglages de l'instance** (`/admin/dssn_docs/reglage/`) :
   tous les réglages du backend, leur variable d'environnement, leur source
   (env / défaut), secrets masqués. Accès : superutilisateur, ou staff avec la
   permission « Can view réglage de l'instance ».
