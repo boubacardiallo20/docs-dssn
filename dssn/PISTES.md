@@ -91,13 +91,42 @@ valider par un locuteur.
 | 9 | Dafa war ngeen indi seen kaart idantite ci meeri bi. | Vous devez apporter votre carte d'identité à la mairie. | ✅ Vous devez apporter vos cartes d'identité à la mairie. | ⚠️ … présenter … au guichet | ❌ hors sujet |
 | | **Total** | | **9/9** | **4/9 (+2 partiels)** | **0/9** |
 
+**Sens français → wolof, mêmes 9 phrases** (test du 20/12/2026). Docs
+refuse la langue : `{"language":["\"wo\" is not a valid choice."]}`
+(HTTP 400). Les modèles ont donc reçu directement la consigne de Docs avec
+la langue « Wolof ». Référence : les phrases wolof d'origine. Évaluation de
+l'assistant, à valider par un locuteur.
+
+| # | Français | Référence wolof | gemma-4-31b-it | gpt-oss-120b | ministral-3-8b |
+|---|---|---|---|---|---|
+| 1 | Comment vas-tu ? | Na nga def? | ✅ Nanga def ? | ✅ Naka nga def? (autre salutation courante) | ❌ |
+| 2 | Merci. | Jërëjëf. | ✅ Jërejëf. (accent) | ✅ Jërëjëf. | ❌ |
+| 3 | Je m'appelle Moussa. | Maa ngi tudd Musaa. | ✅ Moussa laa tudd. (autre tournure) | ✅ Maa ngi tudd Moussa. | ❌ |
+| 4 | Je veux aller au marché. | Dama bëgg dem ca marse ba. | ✅ Dama bëgg dem marsebi. | ❌ … dem ci suuf (« par terre ») | ❌ |
+| 5 | C'est combien ? | Ñaata la? | ✅ Ñaata la ? | ❌ Naka la? | ❌ |
+| 6 | Peux-tu m'aider ? | Ndax mën nga ma dimbali? | ✅ Mën nga ma dimbali ? | ❌ | ❌ |
+| 7 | Le Sénégal est un pays d'hospitalité. | Senegaal réew mu teraanga la. | ✅ Senegaal réewu teranga la. | ❌ (« pays de paix ») | ❌ |
+| 8 | Doucement, doucement, on attrape le singe dans la forêt. | Ndank ndank mooy jàpp golo ci ñaay. | ❌ Ndànk-ndànk, mooy jënd kër. (« … on achète une maison ») | ❌ | ❌ |
+| 9 | Vous devez apporter votre carte d'identité à la mairie. | Dafa war ngeen indi seen kaart idantite ci meeri bi. | ⚠️ Faw nga yobb sa kaarte d'identité ci mairie bi. (sens juste, mais « tu » au lieu de « vous », mots français) | ❌ | ❌ |
+| | **Total** | | **7/9 + 1 partiel** | **3/9** | **0/9** |
+
 Constats :
 
 - **gemma-4-31b-it, le modèle configuré dans Docs, comprend bien le wolof
   courant** et le traduit correctement en français, proverbe compris. La
   structure HTML (liste) est conservée.
-- **Le sens wolof → français marche bien, le sens français → wolof
-  non.** Comprendre le wolof est plus facile pour le modèle que l'écrire.
+- **En français → wolof, gemma s'en sort bien sur les phrases simples du
+  quotidien** (7/9), mais :
+  - il **ne connaît pas les proverbes** et en invente le sens ;
+  - sur le **vocabulaire administratif**, il garde les mots français
+    (« kaarte d'identité », « mairie ») et perd le vouvoiement ;
+  - le premier test, une phrase administrative plus longue, donnait un
+    mélange wolof / français / anglais.
+
+  Il peut aider à rédiger un brouillon, à faire **relire obligatoirement
+  par un locuteur**, jamais pour un texte officiel publié tel quel.
+- **Le sens wolof → français est plus fiable que le sens inverse.**
+  Comprendre le wolof est plus facile pour le modèle que l'écrire.
 - Test limité à 9 phrases simples. Un vrai test demanderait des textes
   administratifs authentiques, de l'orthographe non standard (wolof écrit
   « à la française ») et des textes en wolofal.
