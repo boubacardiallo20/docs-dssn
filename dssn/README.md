@@ -9,6 +9,7 @@ du Sénégal (DSSN)**, source : `~/Documents/ASP_3STR/sites-conformes/dssn`.
 | Élément | Rôle |
 |---|---|
 | remote `upstream` | le dépôt officiel suitenumerique/docs (lecture seule) |
+| remote `origin` | notre fork public : https://github.com/boubacardiallo20/docs-dssn (sauvegarde et partage) |
 | branche `main` | copie exacte de `upstream/main`, jamais modifiée |
 | branche `dssn` | notre travail : une version officielle + nos commits |
 | dossier `dssn/` | tout ce qu'on ajoute (thème, CSS, logos, notes, scripts) |
@@ -45,6 +46,9 @@ bash dssn/bin/maj-upstream.sh          # ou : bash dssn/bin/maj-upstream.sh v6.3
 # Tester les ajouts DSSN (fait aussi automatiquement après chaque mise à jour)
 bash dssn/bin/tests-dssn.sh
 
+# Envoyer nos commits sur GitHub (après chaque commit ou série de commits)
+git push origin dssn
+
 # Voir l'historique de nos seules modifications
 git log --oneline v6.2.0..dssn
 ```
@@ -59,6 +63,17 @@ Format des commits, comme le projet d'origine (gitmoji) avec la portée `dssn` :
 - [INFRA.md](INFRA.md) : infrastructure nécessaire en production
 - [PISTES.md](PISTES.md) : améliorations pour l'administration sénégalaise (arabe, langues nationales, documents officiels…)
 - `bin/` : scripts de suivi
+
+## Pull requests
+
+Une pull request ouverte depuis le fork vise par défaut **le dépôt
+officiel**. Ne jamais proposer la branche `dssn` entière à l'original. Pour
+une correction utile à tous (ex. police arabe du PDF), créer une petite
+branche à partir de `upstream/main`, n'y mettre que la correction, et
+ouvrir la pull request depuis cette branche.
+
+L'envoi vers `upstream` est bloqué localement
+(`git remote set-url --push upstream INTERDIT-lecture-seule`).
 
 ## Disque exFAT
 
