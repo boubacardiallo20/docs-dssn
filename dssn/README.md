@@ -57,6 +57,7 @@ Format des commits, comme le projet d'origine (gitmoji) avec la portée `dssn` :
 - [ETUDE.md](ETUDE.md) : étude du projet et plan d'adaptation
 - [MODIFS.md](MODIFS.md) : registre des modifications et des mises à jour
 - [INFRA.md](INFRA.md) : infrastructure nécessaire en production
+- [PISTES.md](PISTES.md) : améliorations pour l'administration sénégalaise (arabe, langues nationales, documents officiels…)
 - `bin/` : scripts de suivi
 
 ## Disque exFAT
