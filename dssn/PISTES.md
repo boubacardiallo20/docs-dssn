@@ -45,8 +45,44 @@ une police de repli par défaut), plutôt que de la garder dans la branche
 | Piste | État | Remarque |
 |---|---|---|
 | Interface en wolof, puis pulaar, sérère, diola, mandinka, soninké | ❌ | Traductions gérées avec Crowdin (`crowdin/`). Une langue ajoutée profite aussi au projet officiel. Django ne connaît pas le code `wo` : il faudra le déclarer. |
-| Traduction IA vers le wolof | ❌ vérifié | `wo` absent de la liste. Les modèles d'IA sont encore faibles en langues nationales : à tester avant de le proposer. |
+| Traduction IA vers le wolof | ❌ vérifié | Deux obstacles distincts, voir ci-dessous. |
 | Dictée vocale | 🔲 | Albert propose `whisper-large-v3`. Utile pour les procès-verbaux en français ; qualité en wolof à mesurer. |
+
+### Traduction vers le wolof
+
+**Obstacle 1 : le menu.** Docs ne traduit pas lui-même : il envoie le texte
+au modèle configuré (`AI_MODEL`, ici `gemma-4-31b-it` via Albert) avec la
+consigne « traduis en {langue} ». La liste des langues proposées est celle
+de Django (99 langues), qui ne contient pas le wolof. On ne peut donc pas le
+choisir, même si un modèle savait le faire. C'est une petite modification
+de code.
+
+**Obstacle 2 : la qualité.** Test du 20/12/2026, phrase « Les citoyens
+sont invités à retirer leur carte d'identité à la mairie avant le 31
+janvier. » :
+
+| Modèle (Albert) | Sortie |
+|---|---|
+| `gemma-4-31b-it` | « Ñu ngi sàkkal mbooloom rew mi ñëw jël seen kaarte identité ci mairie bi, lépp before 31 janvier. » : mélange de wolof, de mots français non traduits et d'un mot anglais (« before ») |
+| `gpt-oss-120b` | « Jóóma yi ñoo tax ci jëmmal ay kart yu xam ci ndam jariñu 31 jànwyëb bi. » : sens à juger par un locuteur |
+| `ministral-3-8b-instruct-2512` | inutilisable (caractères arabes et cyrilliques, mots sans sens) |
+
+Aucun n'est utilisable tel quel pour un texte officiel. À faire juger par
+des locuteurs natifs.
+
+**Modèles spécialisés existants** (recherche du 20/12/2026) :
+
+| Modèle / service | Wolof | Remarques |
+|---|---|---|
+| NLLB-200 (Meta) | ✅ | modèle ouvert de traduction, base des travaux sur le wolof ; **licence CC-BY-NC 4.0 (usage non commercial) à vérifier pour un usage administratif** |
+| Variantes NLLB affinées français ↔ wolof (Hugging Face : `cifope/nllb-200-wo-fr-distilled-600M`, `bilalfaye/nllb-200-distilled-600M-wo-fr-en`, `cibfaye/nllb-fr-wo`, `Lahad/nllb200-francais-wolof`) | ✅ | modèles de la communauté, petits (600M), hébergeables localement ; évaluations publiées faibles ou sur trop peu de phrases |
+| Google Traduction | ✅ depuis juin 2024 | service externe : envoyer des textes administratifs à Google pose la question de la souveraineté |
+| Grands modèles de langage ouverts | ⚠️ | un article de 2025 constate l'absence de LLM ouvert dédié au wolof |
+
+**Intégration possible.** NLLB n'est pas un modèle de conversation. Il
+faudrait un petit service qui l'expose avec une API compatible OpenAI, et
+diriger vers lui les traductions wolof, tandis que le reste passe par le
+modèle principal.
 
 ## 3. Documents administratifs officiels
 
