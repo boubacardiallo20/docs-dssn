@@ -15,7 +15,8 @@ Statuts : ✅ existe · ⚠️ partiel ou problème · ❌ absent ·
 | Saisie au clavier | ✅ | Disposition « Arabe » du système (Ubuntu, Windows). Un clavier virtuel intégré serait un ajout possible. |
 | Traduction IA vers l'arabe | ✅ vérifié | `ar` fait partie des 99 langues du menu « Traduire » (`core/enums.py`, liste des langues de Django). |
 | **Export PDF** | ❌ **vérifié par un test le 20/12/2026** | Le texte arabe sort en carrés vides. L'export PDF (Typst, `@blocknote/xl-pdf-exporter` 0.57.1) n'embarque qu'Inter (latin), New Computer Modern Math, Geist Mono et Noto Color Emoji. Le navigateur ne donne pas accès aux polices du système : sans police arabe fournie, pas de glyphes. |
-| Export Word (DOCX) / ODT | ⚠️ à vérifier | Aucune gestion du sens droite-à-gauche trouvée dans `doc-export/` ni dans les exporteurs BlockNote. Les paragraphes arabes risquent de s'ouvrir alignés à gauche dans Word. |
+| Export Word (DOCX) | ⚠️ **vérifié par un test le 20/12/2026** (ouvert dans LibreOffice) | **Les lettres s'affichent** : le traitement de texte utilise les polices du système. **Le sens du paragraphe est faux** : aligné à gauche et traité de gauche à droite, avec le point final à droite et « اليوم (AI) » placé en tête au lieu de sa place dans la phrase. Aucune gestion du sens droite-à-gauche dans `doc-export/` ni dans les exporteurs BlockNote. Correction : marquer les paragraphes arabes comme droite-à-gauche (`w:bidi` dans le DOCX). |
+| Export ODT | ⚠️ à vérifier | Même absence de gestion du sens droite-à-gauche dans le code. |
 | Interface de Docs en arabe | ❌ vérifié | 17 langues d'interface (`i18n/translations.json`), sans l'arabe. Il faut traduire les textes ET inverser la mise en page (menus à droite) : gros chantier. |
 | Wolofal / ajami (langues nationales en caractères arabes) | ⚠️ à vérifier | Mêmes besoins que l'arabe, plus une police qui contient les lettres arabes étendues (Noto Naskh Arabic ou Noto Sans Arabic, licence OFL : couverture à confirmer). |
 
@@ -136,7 +137,7 @@ signature**.
 |---|---|---|---|
 | Court terme | Thème DSSN (JSON de personnalisation + CSS) | aucun | 🔲 |
 | Court terme | Police arabe dans l'export PDF | `doc-export/exporterPDF.ts` → à proposer au projet officiel | 🔲 |
-| Court terme | Sens droite-à-gauche dans les exports DOCX / ODT (vérifier d'abord) | `doc-export/` → à proposer au projet officiel | 🔲 |
+| Court terme | Sens droite-à-gauche dans les exports DOCX (problème confirmé) et ODT | `doc-export/` → à proposer au projet officiel | 🔲 |
 | Court terme | Interface en wolof | traductions (Crowdin) | 🔲 |
 | Moyen terme | Modèles de documents officiels | à étudier | 🔲 |
 | Moyen terme | Filigrane et mentions de diffusion | à étudier | 🔲 |
