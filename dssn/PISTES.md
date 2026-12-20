@@ -71,6 +71,42 @@ janvier. » :
 Aucun n'est utilisable tel quel pour un texte officiel. À faire juger par
 des locuteurs natifs.
 
+**Sens inverse, wolof → français** (test du 20/12/2026). Les 9 phrases ont
+été envoyées en une seule liste HTML. Pour gemma, l'appel est passé par la
+vraie fonction « Traduire » de Docs (`ai-translate`, langue `fr`). Pour les
+deux autres modèles, la même consigne leur a été envoyée directement. Les
+traductions de référence sont proposées par l'assistant et restent à
+valider par un locuteur.
+
+| # | Wolof | Référence | gemma-4-31b-it (Docs) | gpt-oss-120b | ministral-3-8b |
+|---|---|---|---|---|---|
+| 1 | Na nga def? | Comment vas-tu ? | ✅ Comment vas-tu ? | ✅ Comment ça va ? | ❌ Qu'est-ce que c'est ? |
+| 2 | Jërëjëf. | Merci. | ✅ Merci. | ✅ Merci. | ❌ Oh, oui. |
+| 3 | Maa ngi tudd Musaa. | Je m'appelle Moussa. | ✅ Je m'appelle Moussa. | ✅ Je m'appelle Musaa. | ❌ Je vais toujours mourir. |
+| 4 | Dama bëgg dem ca marse ba. | Je veux aller au marché. | ✅ identique | ✅ identique | ❌ hors sujet |
+| 5 | Ñaata la? | C'est combien ? | ✅ C'est combien ? | ❌ Qui es-tu ? | ❌ hors sujet |
+| 6 | Ndax mën nga ma dimbali? | Peux-tu m'aider ? | ✅ Peux-tu m'aider ? | ❌ Peux-tu me pardonner ? | ❌ hors sujet |
+| 7 | Senegaal réew mu teraanga la. | Le Sénégal est un pays d'hospitalité. | ✅ … pays de terroir et d'hospitalité (ajout de « terroir ») | ⚠️ … un beau pays | ❌ hors sujet |
+| 8 | Ndank ndank mooy jàpp golo ci ñaay. | Doucement, doucement, on attrape le singe dans la forêt. | ✅ Petit à petit, on attrape le singe dans la brousse. | ❌ … le cheval au marché | ❌ hors sujet |
+| 9 | Dafa war ngeen indi seen kaart idantite ci meeri bi. | Vous devez apporter votre carte d'identité à la mairie. | ✅ Vous devez apporter vos cartes d'identité à la mairie. | ⚠️ … présenter … au guichet | ❌ hors sujet |
+| | **Total** | | **9/9** | **4/9 (+2 partiels)** | **0/9** |
+
+Constats :
+
+- **gemma-4-31b-it, le modèle configuré dans Docs, comprend bien le wolof
+  courant** et le traduit correctement en français, proverbe compris. La
+  structure HTML (liste) est conservée.
+- **Le sens wolof → français marche bien, le sens français → wolof
+  non.** Comprendre le wolof est plus facile pour le modèle que l'écrire.
+- Test limité à 9 phrases simples. Un vrai test demanderait des textes
+  administratifs authentiques, de l'orthographe non standard (wolof écrit
+  « à la française ») et des textes en wolofal.
+- Usage réaliste dès maintenant : **comprendre en français un courrier ou
+  un message reçu en wolof**. Mais le menu de Docs ne propose pas le wolof
+  comme langue *source* : il traduit « vers » une langue, et le français
+  est bien dans la liste. Il suffit donc de sélectionner le texte wolof puis
+  « Traduire → Français ».
+
 **Modèles spécialisés existants** (recherche du 20/12/2026) :
 
 | Modèle / service | Wolof | Remarques |
