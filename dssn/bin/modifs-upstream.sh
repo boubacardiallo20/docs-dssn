@@ -4,6 +4,6 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 base=$(git merge-base dssn upstream/main 2>/dev/null || git describe --tags --abbrev=0 dssn)
-echo "Base upstream : $(git describe --tags "$base" 2>/dev/null || echo "$base")"
+echo "Base upstream : $(git describe --tags --exclude "*-*" "$base" 2>/dev/null || echo "$base")"
 echo "Fichiers d'origine modifiés par dssn :"
 git diff --stat "$base" dssn -- . ':(exclude)dssn'
