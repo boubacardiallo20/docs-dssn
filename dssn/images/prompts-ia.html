@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><style>
+body{font-family:"DejaVu Sans",Arial,sans-serif;margin:0;padding:28px 32px;background:#fff;color:#161616;width:1340px}
+h1{font-size:24px;margin:0 0 4px;color:#00853F}
+.sous{color:#555;font-size:13px;margin:0 0 18px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{background:#00853F;color:#fff;text-align:left;padding:9px 10px;font-weight:600}
+td{border-bottom:1px solid #ddd;padding:10px;vertical-align:top}
+tr:nth-child(even) td{background:#f4faf6}
+.bouton{font-weight:700;font-size:14px}
+.code{font-family:"DejaVu Sans Mono",monospace;font-size:12px;color:#00451F;background:#E8F6EE;padding:1px 5px;border-radius:3px}
+.en{font-family:"DejaVu Sans Mono",monospace;font-size:11.5px;color:#333}
+.fr{color:#555;font-style:italic;font-size:12px}
+.rem{font-size:12px}
+.trad td{background:#FFF9D6 !important}
+.pied{margin-top:16px;font-size:12px;color:#444;line-height:1.5}
+.pied b{color:#E31B23}
+</style></head><body>
+<h1>Consignes (prompts) envoyées à l'IA par Docs</h1>
+<p class="sous">Docs v6.2.0 · interface IA « legacy » (MIT) · source : <span class="code">src/backend/core/services/ai_services/legacy.py</span> · menu « Actions IA » à la sélection d'un texte</p>
+<table>
+<tr><th style="width:150px">Bouton (menu FR)</th><th style="width:95px">Action</th><th style="width:390px">Consigne exacte (anglais, envoyée au modèle)</th><th style="width:360px">Traduction française</th><th>Remarques</th></tr>
+<tr><td class="bouton">Utiliser comme un prompt</td><td><span class="code">prompt</span></td><td class="en">Answer the prompt using markdown formatting for structure and emphasis. Return the content directly without wrapping it in code blocks or markdown delimiters. Preserve the language and markdown formatting. Do not provide any other information. Preserve the language.</td><td class="fr">Réponds à la demande en utilisant le formatage markdown pour la structure et la mise en valeur. Renvoie le contenu directement, sans l'entourer de blocs de code ni de délimiteurs markdown. Conserve la langue et le formatage markdown. Ne donne aucune autre information. Conserve la langue.</td><td class="rem">Le texte sélectionné devient la question posée à l'IA.</td></tr>
+<tr><td class="bouton">Reformuler</td><td><span class="code">rephrase</span></td><td class="en">Rephrase the given markdown text, preserving language and markdown formatting. Do not provide any other information. Preserve the language.</td><td class="fr">Reformule le texte markdown donné, en conservant la langue et le formatage markdown. Ne donne aucune autre information. Conserve la langue.</td><td class="rem">Aucune indication de ton ni de registre (administratif, vouvoiement…).</td></tr>
+<tr><td class="bouton">Résumer</td><td><span class="code">summarize</span></td><td class="en">Summarize the markdown text, preserving language and markdown formatting. Do not provide any other information. Preserve the language.</td><td class="fr">Résume le texte markdown, en conservant la langue et le formatage markdown. Ne donne aucune autre information. Conserve la langue.</td><td class="rem">Pas de longueur cible.</td></tr>
+<tr><td class="bouton">Corriger</td><td><span class="code">correct</span></td><td class="en">Correct grammar and spelling of the markdown text, preserving language and markdown formatting. Do not provide any other information. Preserve the language.</td><td class="fr">Corrige la grammaire et l'orthographe du texte markdown, en conservant la langue et le formatage markdown. Ne donne aucune autre information. Conserve la langue.</td><td class="rem">Grammaire et orthographe seulement.</td></tr>
+<tr><td class="bouton">Embellir</td><td><span class="code">beautify</span></td><td class="en">Add formatting to the text to make it more readable. Do not provide any other information. Preserve the language.</td><td class="fr">Ajoute de la mise en forme au texte pour le rendre plus lisible. Ne donne aucune autre information. Conserve la langue.</td><td class="rem">Titres, listes, gras…</td></tr>
+<tr><td class="bouton">Emojifier</td><td><span class="code">emojify</span></td><td class="en">Add emojis to the important parts of the text. Do not provide any other information. Preserve the language.</td><td class="fr">Ajoute des emojis aux parties importantes du texte. Ne donne aucune autre information. Conserve la langue.</td><td class="rem">Peu adapté aux documents administratifs.</td></tr>
+<tr class="trad"><td class="bouton">Langue → (15 langues)</td><td><span class="code">translate</span></td><td class="en">Keep the same html structure and formatting. Translate the content in the html to the specified language <b>{language}</b>. Check the translation for accuracy and make any necessary corrections. Do not provide any other information. Return the content directly without wrapping it in code blocks or markdown delimiters.</td><td class="fr">Garde la même structure HTML et la même mise en forme. Traduis le contenu du HTML dans la langue indiquée <b>{langue}</b>. Vérifie l'exactitude de la traduction et fais les corrections nécessaires. Ne donne aucune autre information. Renvoie le contenu directement, sans l'entourer de blocs de code ni de délimiteurs markdown.</td><td class="rem"><b>{language}</b> = nom anglais de la langue choisie (ex. « Wolof », « French »). Pas de langue de départ.</td></tr>
+</table>
+<div class="pied">
+Le texte sélectionné est envoyé comme message « utilisateur », la consigne comme message « système ». Un seul modèle pour toutes les actions (<span class="code">AI_MODEL</span> = gemma-4-31b-it via Albert).
+Limites : 3 actions / minute / utilisateur, 5 / minute / document. Traductions françaises des consignes : réalisées pour cette fiche, non officielles.<br>
+<b>Constats :</b> consignes en anglais, génériques, sans contexte administratif ni sénégalais (registre, vouvoiement, orthographe officielle du wolof). Pistes d'amélioration dans <span class="code">dssn/IA.md</span>.
+</div>
+</body></html>

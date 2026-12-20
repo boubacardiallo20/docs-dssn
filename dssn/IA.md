@@ -31,6 +31,41 @@ mesurée et le suivi.
 Code : `src/backend/core/services/ai_services/legacy.py` (consignes envoyées
 au modèle), `src/backend/core/api/viewsets.py` (points d'entrée).
 
+### Les consignes (prompts) envoyées au modèle
+
+La documentation officielle ne les donne pas : elles sont dans le code
+(`AI_ACTIONS` et `AI_TRANSLATE`, `src/backend/core/services/ai_services/legacy.py`).
+
+![Consignes envoyées à l'IA par Docs](images/prompts-ia.png)
+
+Source de l'image : [images/prompts-ia.html](images/prompts-ia.html) (à
+regénérer si les consignes changent après une mise à jour de Docs).
+
+| Bouton (menu FR) | Action | Consigne exacte envoyée au modèle |
+|---|---|---|
+| Utiliser comme un prompt | `prompt` | Answer the prompt using markdown formatting for structure and emphasis. Return the content directly without wrapping it in code blocks or markdown delimiters. Preserve the language and markdown formatting. Do not provide any other information. Preserve the language. |
+| Reformuler | `rephrase` | Rephrase the given markdown text, preserving language and markdown formatting. Do not provide any other information. Preserve the language. |
+| Résumer | `summarize` | Summarize the markdown text, preserving language and markdown formatting. Do not provide any other information. Preserve the language. |
+| Corriger | `correct` | Correct grammar and spelling of the markdown text, preserving language and markdown formatting. Do not provide any other information. Preserve the language. |
+| Embellir | `beautify` | Add formatting to the text to make it more readable. Do not provide any other information. Preserve the language. |
+| Emojifier | `emojify` | Add emojis to the important parts of the text. Do not provide any other information. Preserve the language. |
+| Langue → … | `translate` | Keep the same html structure and formatting. Translate the content in the html to the specified language {language}. Check the translation for accuracy and make any necessary corrections. Do not provide any other information. Return the content directly without wrapping it in code blocks or markdown delimiters. |
+
+- La consigne part comme message « système », le texte sélectionné comme
+  message « utilisateur ».
+- `{language}` est remplacé par le nom anglais de la langue choisie
+  (« Wolof », « French »…).
+- **Constats :** consignes en anglais, génériques, sans contexte
+  administratif ni sénégalais. Rien sur le registre (vouvoiement, style
+  administratif), l'orthographe officielle du wolof ou la terminologie
+  administrative. C'est une cause probable des défauts mesurés en français →
+  wolof (section 5).
+- **Piste :** des consignes adaptées (ex. pour la traduction : « registre
+  administratif, vouvoiement, orthographe officielle du wolof ») pourraient
+  améliorer la qualité. Elles sont dans un fichier d'origine : à remplacer
+  depuis `dssn_docs` sans le modifier, ou à proposer au projet officiel
+  (consignes configurables). À tester avant.
+
 ## 2. Configuration actuelle (développement local)
 
 Dans `env.d/development/common.local` (ignoré par git) :
@@ -202,3 +237,5 @@ configuré.
   tester avant de les ajouter au menu.
 - Dictée vocale avec `whisper-large-v3`.
 - Fournisseur d'IA hébergé au Sénégal pour la production.
+- Consignes adaptées au contexte administratif sénégalais (section 1).
+- Retirer « Emojifier » du menu, peu adapté aux documents administratifs ?
