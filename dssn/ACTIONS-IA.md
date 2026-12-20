@@ -98,3 +98,6 @@ couvre déjà l'essentiel (étape 1 du plan).
 **Avant de commencer :** vérifier que la clé Albert est toujours valide
 (elle expire le 31/12/2026) et que Docs tourne (`make run` dans le dossier
 du dépôt, puis `docker compose restart nginx`).
+
+**Dictée vocale :** sujet à part, avec son propre plan dans
+[DICTEE.md](DICTEE.md) (transcription française vérifiée le 20/12/2026).

@@ -235,7 +235,7 @@ configuré.
   service compatible OpenAI. Voir [PISTES.md](PISTES.md).
 - Autres langues nationales (pulaar, sérère, diola, mandinka, soninké) : à
   tester avant de les ajouter au menu.
-- Dictée vocale avec `whisper-large-v3`.
+- Dictée vocale avec `whisper-large-v3` : transcription française vérifiée, plan dans [DICTEE.md](DICTEE.md).
 - Fournisseur d'IA hébergé au Sénégal pour la production.
 - Consignes adaptées au contexte administratif sénégalais (section 1).
 - Nouvelles actions pour l'administration (style administratif, courrier,

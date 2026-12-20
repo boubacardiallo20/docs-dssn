@@ -63,6 +63,7 @@ Format des commits, comme le projet d'origine (gitmoji) avec la portée `dssn` :
 - [INFRA.md](INFRA.md) : infrastructure nécessaire en production
 - [IA.md](IA.md) : **l'IA dans Docs** (configuration, limites d'utilisation, langues, qualité, journaux)
 - [ACTIONS-IA.md](ACTIONS-IA.md) : **nouvelles actions d'IA pour l'administration** (à démarrer)
+- [DICTEE.md](DICTEE.md) : **dictée vocale** (français, puis dictée traduite), à démarrer
 - [PISTES.md](PISTES.md) : améliorations pour l'administration sénégalaise (arabe, langues nationales, documents officiels…)
 - `bin/` : scripts de suivi
 
