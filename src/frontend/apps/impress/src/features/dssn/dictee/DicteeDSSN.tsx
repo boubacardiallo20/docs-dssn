@@ -36,13 +36,15 @@ const VERT = '#00853F';
 const OR = '#E5BF00'; // or DSSN assombri pour rester lisible sur fond clair
 const ROUGE = '#E31B23';
 
-/** Langues de sortie proposées (parmi les 15 langues de la traduction IA). */
+/**
+ * Langues de sortie proposées (parmi les 15 langues de la traduction IA).
+ * Limitées à celles que le modèle traduit de façon sûre : en wolof, il a pris
+ * une phrase dictée pour une consigne et écrit une page HTML (20/12/2026).
+ */
 const CIBLES = [
-  { code: 'wo', libelle: 'Wolof' },
   { code: 'en', libelle: 'English' },
-  { code: 'ar', libelle: 'Arabic' },
-  { code: 'pt', libelle: 'Portuguese' },
   { code: 'es', libelle: 'Spanish' },
+  { code: 'it', libelle: 'Italian' },
 ];
 
 type Etat =
@@ -64,6 +66,24 @@ const finDeTexte = (texte: string, max: number) => {
   const fin = texte.slice(-max);
   return `…${fin.slice(fin.indexOf(' ') + 1)}`;
 };
+
+/**
+ * La traduction de Docs attend du HTML (« Keep the same html structure ») :
+ * l'éditeur lui envoie ses blocs en HTML. Du texte brut lui fait inventer une
+ * page entière (constaté en wolof, espagnol, italien le 20/12/2026). Le texte
+ * dicté est donc envoyé en paragraphe, et seul le texte de la réponse est
+ * inséré (aucune balise n'entre dans le document).
+ */
+const versHtml = (texte: string) => {
+  const p = document.createElement('p');
+  p.textContent = texte;
+  return p.outerHTML;
+};
+
+const depuisHtml = (html: string) =>
+  (new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 const minutes = (s: number) =>
   `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -241,13 +261,13 @@ const Capsule = ({ partie, config, docId, onContinuer }: CapsuleProps) => {
       try {
         const { answer } = await docAITranslate({
           docId,
-          text: texte.current,
+          text: versHtml(texte.current),
           language: cibleRef.current,
         });
         if (!monte.current) {
           return;
         }
-        if (!inserer(answer.trim())) {
+        if (!inserer(depuisHtml(answer))) {
           arreterDocumentFige();
           return;
         }

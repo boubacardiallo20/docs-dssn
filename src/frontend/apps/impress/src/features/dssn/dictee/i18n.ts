@@ -65,11 +65,9 @@ const FR: Record<string, string> = {
     'Le document n’est plus modifiable : la dictée est arrêtée.',
   'Esc: cancel': 'Échap : annuler',
   'Esc: close': 'Échap : fermer',
-  Wolof: 'Wolof',
   English: 'Anglais',
-  Arabic: 'Arabe',
-  Portuguese: 'Portugais',
   Spanish: 'Espagnol',
+  Italian: 'Italien',
 };
 
 let ajoutees = false;

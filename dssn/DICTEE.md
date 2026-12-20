@@ -30,7 +30,7 @@ Captures faites avec une limite de partie ramenée à 40 s pour l'essai (2 min p
    - Un **repère** apparaît sur la barre à chaque morceau envoyé. Il devient blanc quand son texte est revenu, rouge en cas d'échec.
    - Sous le bloc, un **panneau à onglets**, le même que « Télécharger / Intégrer » des blocs image et audio (composant `FilePanel` de BlockNote) :
      - **Dicter** : texte tel quel ;
-     - **Dicter et traduire** : choix de la langue (wolof, anglais, arabe, portugais, espagnol) et aperçu du texte reconnu ;
+     - **Dicter et traduire** : choix de la langue (anglais, espagnol, italien) et aperçu du texte reconnu ;
      - le bouton **Terminer la partie**.
 4. **Texte tel quel** : chaque phrase est insérée au curseur environ 1 s après la pause. Le bloc descend avec le texte, et la page défile si besoin.
 5. **Traduit** : le texte reconnu s'affiche dans le panneau pendant la dictée. À la fin de la partie, il est traduit **d'un seul bloc**, ce qui donne une meilleure traduction, puis inséré.
@@ -67,7 +67,8 @@ Mesures faites un dimanche soir : sous forte charge, ce sera plus lent.
 |---|---|
 | Texte tel quel | ✅ 6 à 7 morceaux, tous HTTP 200, texte inséré au bon endroit entre deux paragraphes existants. Transcription très fidèle, ponctuation et guillemets compris |
 | Limite de partie | ✅ or à 25 s, rouge à 40 s, arrêt à la pause suivante (0:44) |
-| Traduit en wolof | ✅ 7 morceaux, puis **un seul** appel `ai-translate` (HTTP 200), texte wolof inséré. ⚠️ Beaucoup de mots français restent (« île volcanique », « coulées de lave ») : à faire relire, comme dans les tests de [PISTES.md](PISTES.md) |
+| Traduit (anglais, espagnol, italien) | ✅ morceaux, puis **un seul** appel `ai-translate` (HTTP 200), texte traduit inséré |
+| Phrase qui ressemble à une consigne (« Je veux bien que cette page parle de l'intelligence artificielle. ») | ✅ traduite telle quelle dans les 3 langues (voir § 9 : avant correction, l'IA écrivait une page HTML) |
 | Tests automatiques du backend | ✅ 60 tests (`dssn_docs/tests/test_dictee.py`), 97 au total ; `ruff` et `pylint` (10/10) sans remarque |
 | Tests automatiques du frontend | ✅ 19 tests vitest du découpage (`decoupeur.test.ts`) ; `tsc` et `eslint` sans erreur |
 
@@ -267,6 +268,10 @@ La dictée n'est active que si `DSSN_DICTEE_ENABLED`, `AI_FEATURE_ENABLED`, `OPE
 
 ## 9. Wolof et autres langues nationales
 
-- `whisper-large-v3` **ne reconnaît pas le wolof**. On peut **dicter en français et obtenir le texte en wolof** (mode traduit). La qualité est celle de la traduction mesurée dans [PISTES.md](PISTES.md) : à faire relire.
+- `whisper-large-v3` **ne reconnaît pas le wolof**.
+- **Dictée traduite en wolof : retirée le 20/12/2026.** Le mode traduit ne propose plus que l'**anglais, l'espagnol et l'italien** (`CIBLES` dans `DicteeDSSN.tsx`). L'action « Traduire » de Docs garde le wolof.
+- **Ce qui s'était passé :** lors d'un essai réel en wolof, la phrase dictée « Je veux bien que cette page parle de l'intelligence artificielle. » a donné une page HTML entière au lieu d'une traduction. Cause : la consigne de traduction de Docs demande de « garder la même structure HTML », car l'éditeur envoie ses blocs en HTML ; la dictée envoyait du texte brut. Vérifié directement auprès d'Albert : en texte brut, l'espagnol et l'italien inventaient aussi une page ; en `<p>…</p>`, la traduction est juste dans les trois langues.
+- **Correction :** la dictée envoie désormais son texte en paragraphe HTML, comme l'éditeur, et n'insère que le texte de la réponse (jamais de balises).
+- Le wolof pourrait être réessayé avec cette correction, après mesure de la qualité.
 - **Dicter en wolof** demandera un autre modèle de reconnaissance, hébergé à part. Pistes à étudier : les modèles multilingues de Meta (MMS, licence non commerciale à vérifier) et des versions de Whisper adaptées au wolof par la communauté. Pour chacune, mesurer la qualité et noter la licence. Ensuite, il suffira d'ajouter `wo` à `DSSN_DICTEE_LANGUES` et de pointer vers ce modèle.
 - Même question pour le **pulaar**, le **sérère**, etc.
