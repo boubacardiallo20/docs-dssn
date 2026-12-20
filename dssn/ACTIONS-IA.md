@@ -100,4 +100,4 @@ couvre déjà l'essentiel (étape 1 du plan).
 du dépôt, puis `docker compose restart nginx`).
 
 **Dictée vocale :** sujet à part, avec son propre plan dans
-[DICTEE.md](DICTEE.md) (transcription française vérifiée le 20/12/2026).
+[DICTEE.md](DICTEE.md) (fonctionne en développement depuis le 20/12/2026).

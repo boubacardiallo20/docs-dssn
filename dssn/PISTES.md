@@ -48,7 +48,7 @@ une police de repli par défaut), plutôt que de la garder dans la branche
 | Interface en wolof, puis pulaar, sérère, diola, mandinka, soninké | ❌ | Traductions gérées avec Crowdin (`crowdin/`). Une langue ajoutée profite aussi au projet officiel. Django ne connaît pas le code `wo` : il faudra le déclarer. |
 | Traduction IA vers le wolof | ✔️ ajouté le 20/12/2026 | Le wolof est dans le menu « Traduire » (`dssn_docs/langues.py`, aucun fichier d'origine modifié). Qualité limitée : voir ci-dessous. |
 | Réduire la liste des langues de traduction | ✔️ 20/12/2026 | 15 langues : français, wolof, arabe, anglais, portugais, espagnol et langues des grands partenaires (russe, chinois, allemand, italien, japonais, coréen, turc, hindi, swahili). Les 85 autres sont en commentaire dans `dssn_docs/langues.py`, à supprimer plus tard. |
-| Dictée vocale | 🔲 étudiée | Transcription FR via `whisper-large-v3` d'Albert vérifiée (20/12/2026). Plan de dictée puis traduction automatique : [DICTEE.md](DICTEE.md). Pas de wolof dans Whisper. |
+| Dictée vocale | ✔️ en dev | `/dict` dans l'éditeur : dictée en français, texte tel quel ou traduit (wolof, anglais, arabe…), parties de 2 min, quotas en minutes. Éteinte par défaut ; reste à mesurer sur de vraies dictées : [DICTEE.md](DICTEE.md). Pas de wolof parlé dans Whisper. |
 
 ### Traduction vers le wolof
 

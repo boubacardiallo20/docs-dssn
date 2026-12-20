@@ -13,7 +13,12 @@ où un conflit peut apparaître. La liste réelle : `bash dssn/bin/modifs-upstre
 
 | Fichier | Modification | Raison | Depuis |
 |---|---|---|---|
-| — | aucun pour l'instant | | |
+| `src/frontend/apps/impress/src/features/docs/doc-editor/components/BlockNoteEditor.tsx` | 1 import + 1 ligne `<DicteeDSSN doc={doc} />` dans `<BlockNoteView>`, repérées par `DSSN` | afficher l'enregistreur de dictée dans l'éditeur | 2026-12-20 |
+| `src/frontend/apps/impress/src/features/docs/doc-editor/components/BlockNoteSuggestionMenu.tsx` | 1 import + ajout de `getDicteeSlashMenuItems()` à la liste filtrée du menu « / », repérés par `DSSN` | entrée « Dictée vocale » du menu « / » | 2026-12-20 |
+
+En cas de conflit sur ces fichiers lors d'une mise à jour : garder la version
+officielle, puis remettre les lignes marquées `DSSN` (elles ne dépendent de
+rien d'autre que de `@/features/dssn/dictee`).
 
 ## Fichiers ajoutés (dossier `dssn/`)
 
@@ -35,7 +40,10 @@ où un conflit peut apparaître. La liste réelle : `bash dssn/bin/modifs-upstre
 | `src/backend/dssn_docs/admin.py`, `reglages.py`, `templates/` | page admin « Paramètres de Docs › Réglages de l'instance » (lecture seule, secrets masqués) |
 | `src/backend/dssn_docs/migrations/0001_initial.py` | modèle non géré `Reglage` : aucune table, seulement la permission `view_reglage` |
 | `src/backend/dssn_docs/langues.py` | langues du menu « Traduire » de l'IA : 14 langues de Django conservées + wolof ajouté ; 85 retirées, gardées en commentaire |
-| `src/backend/dssn_docs/tests/` | 37 tests |
+| `src/backend/dssn_docs/urls.py` | URL d'origine (`impress.urls`) + routes `api/v1.0/dssn/…` ; activé par `ROOT_URLCONF` dans `dssn_docs/settings.py` |
+| `src/backend/dssn_docs/dictee.py`, `views.py` | dictée vocale : contrôle de l'audio, quotas en minutes d'audio, transcription (voir `dssn/DICTEE.md`) |
+| `src/backend/dssn_docs/tests/` | 59 tests |
+| `src/frontend/apps/impress/src/features/dssn/dictee/` | enregistreur de dictée : découpage aux pauses, bloc + panneau, menu « / » |
 
 ## Configuration requise (hors git)
 
@@ -50,6 +58,11 @@ DJANGO_SETTINGS_MODULE=dssn_docs.settings
 
 Puis : `python manage.py migrate dssn_docs`.
 
+Dictée vocale (éteinte par défaut) : `DSSN_DICTEE_ENABLED=True`, avec
+`AI_FEATURE_ENABLED=True` et un fournisseur compatible OpenAI
+(`OPENAI_SDK_BASE_URL`, `OPENAI_SDK_API_KEY`). Allumée en dev seulement
+(`env.d/development/common.local`). Autres réglages : `dssn/DICTEE.md`.
+
 ## Historique des ajouts
 
 | Date | Ajout |
@@ -57,3 +70,4 @@ Puis : `python manage.py migrate dssn_docs`.
 | 2026-12-20 | page admin « Réglages de l'instance » |
 | 2026-12-20 | wolof dans le menu « Traduire » de l'IA (langue cible uniquement) |
 | 2026-12-20 | menu « Traduire » réduit à 15 langues : fr, wo, ar, en, pt, es, ru, zh-hans, de, it, ja, ko, tr, hi, sw |
+| 2026-12-20 | dictée vocale (développement) : endpoint, quotas en minutes, enregistreur dans l'éditeur, dictée traduite |
