@@ -34,8 +34,8 @@ où un conflit peut apparaître. La liste réelle : `bash dssn/bin/modifs-upstre
 | `src/backend/dssn_docs/settings.py` | reprend chaque configuration d'origine (`impress.settings`) et ajoute `dssn_docs` à `INSTALLED_APPS` |
 | `src/backend/dssn_docs/admin.py`, `reglages.py`, `templates/` | page admin « Paramètres de Docs › Réglages de l'instance » (lecture seule, secrets masqués) |
 | `src/backend/dssn_docs/migrations/0001_initial.py` | modèle non géré `Reglage` : aucune table, seulement la permission `view_reglage` |
-| `src/backend/dssn_docs/langues.py` | ajoute le wolof (`wo`) aux langues du menu « Traduire » de l'IA, avant l'import de `core.enums` |
-| `src/backend/dssn_docs/tests/` | 22 tests |
+| `src/backend/dssn_docs/langues.py` | langues du menu « Traduire » de l'IA : 14 langues de Django conservées + wolof ajouté ; 85 retirées, gardées en commentaire |
+| `src/backend/dssn_docs/tests/` | 37 tests |
 
 ## Configuration requise (hors git)
 
@@ -56,3 +56,4 @@ Puis : `python manage.py migrate dssn_docs`.
 |---|---|
 | 2026-12-20 | page admin « Réglages de l'instance » |
 | 2026-12-20 | wolof dans le menu « Traduire » de l'IA (langue cible uniquement) |
+| 2026-12-20 | menu « Traduire » réduit à 15 langues : fr, wo, ar, en, pt, es, ru, zh-hans, de, it, ja, ko, tr, hi, sw |

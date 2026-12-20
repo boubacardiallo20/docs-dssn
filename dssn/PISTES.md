@@ -47,7 +47,7 @@ une police de repli par défaut), plutôt que de la garder dans la branche
 |---|---|---|
 | Interface en wolof, puis pulaar, sérère, diola, mandinka, soninké | ❌ | Traductions gérées avec Crowdin (`crowdin/`). Une langue ajoutée profite aussi au projet officiel. Django ne connaît pas le code `wo` : il faudra le déclarer. |
 | Traduction IA vers le wolof | ✔️ ajouté le 20/12/2026 | Le wolof est dans le menu « Traduire » (`dssn_docs/langues.py`, aucun fichier d'origine modifié). Qualité limitée : voir ci-dessous. |
-| Réduire la liste des langues de traduction | 🔲 | 100 langues proposées, beaucoup inutiles. Même mécanisme que l'ajout du wolof : ne garder qu'une sélection (français, anglais, arabe, wolof…). À décider. |
+| Réduire la liste des langues de traduction | ✔️ 20/12/2026 | 15 langues : français, wolof, arabe, anglais, portugais, espagnol et langues des grands partenaires (russe, chinois, allemand, italien, japonais, coréen, turc, hindi, swahili). Les 85 autres sont en commentaire dans `dssn_docs/langues.py`, à supprimer plus tard. |
 | Dictée vocale | 🔲 | Albert propose `whisper-large-v3`. Utile pour les procès-verbaux en français ; qualité en wolof à mesurer. |
 
 ### Traduction vers le wolof
@@ -205,7 +205,7 @@ signature**.
 | Court terme | Police arabe dans l'export PDF | `doc-export/exporterPDF.ts` → à proposer au projet officiel | 🔲 |
 | Court terme | Sens droite-à-gauche dans les exports DOCX (problème confirmé) et ODT | `doc-export/` → à proposer au projet officiel | 🔲 |
 | Court terme | Wolof dans le menu « Traduire » | aucun | ✔️ |
-| Court terme | Réduire la liste des langues de traduction | aucun | 🔲 |
+| Court terme | Réduire la liste des langues de traduction | aucun | ✔️ |
 | Court terme | Interface en wolof | traductions (Crowdin) | 🔲 |
 | Moyen terme | Modèles de documents officiels | à étudier | 🔲 |
 | Moyen terme | Filigrane et mentions de diffusion | à étudier | 🔲 |

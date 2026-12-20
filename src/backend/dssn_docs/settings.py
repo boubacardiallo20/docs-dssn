@@ -15,12 +15,12 @@ from configurations import Configuration
 
 from impress import settings as reglages_amont
 
-from .langues import ajouter_langues_traduction
+from .langues import appliquer_langues_traduction
 
 DSSN_APPS = ["dssn_docs"]
 
-# Langues nationales dans le menu « Traduire » de l'IA (voir langues.py).
-ajouter_langues_traduction()
+# Langues du menu « Traduire » de l'IA : sélection DSSN + wolof (voir langues.py).
+appliquer_langues_traduction()
 
 
 def _deriver(classe):
