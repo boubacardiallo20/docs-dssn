@@ -43,6 +43,7 @@ import {
 } from './config';
 import { ajouterTraductionsPageDeGarde } from './i18n';
 import { CSS_PAGE_DE_GARDE, StylePageDeGarde } from './styles';
+import { titreDuDocument } from './titre';
 
 const INDICATIONS: Record<Zone, string> = {
   republique: 'Country',
@@ -52,10 +53,6 @@ const INDICATIONS: Record<Zone, string> = {
   cadre: 'Title of the document (Enter: new line)',
   date: 'Month year',
 };
-
-/** Titre courant du document ouvert (mis à jour quand on le renomme). */
-export const titreDuDocument = () =>
-  useDocStore.getState().currentDoc?.title || t('Untitled document');
 
 // --- Affichage vivant ou copie figée ---------------------------------------------
 

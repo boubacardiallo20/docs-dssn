@@ -43,6 +43,8 @@ describe('page de garde : modèle', () => {
       'cadre',
       'date',
       'pageBreak',
+      'sommaire',
+      'pageBreak',
       'paragraph',
     ]);
   });

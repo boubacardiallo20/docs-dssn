@@ -18,11 +18,12 @@ où un conflit peut apparaître. La liste réelle : `bash dssn/bin/modifs-upstre
 | `src/frontend/apps/impress/src/features/docs/doc-editor/components/BlockNoteSuggestionMenu.tsx` | 2 imports + ajout de `getDicteeSlashMenuItems()` et `getPageDeGardeSlashMenuItems(editor)` à la liste filtrée du menu « / », repérés par `DSSN` | entrées « Dictée vocale » et « Modèles officiels » du menu « / » | 2026-12-20 |
 | `src/frontend/apps/impress/src/features/docs/doc-export/mappingPDF.ts`, `mappingDocx.tsx`, `mappingODT.ts` | dans chacun : 1 import + `...exportPageDeGardeXXX.blocs` dans `blockMapping` + `...exportPageDeGardeXXX.inlines` dans `inlineContentMapping`, repérés par `DSSN` | export PDF, Word, ODT de la page de garde (chaque type du schéma doit avoir sa correspondance) | 2026-12-20 |
 | `src/frontend/apps/impress/src/features/docs/doc-comments/extensions/InlineNodeCommentsExtension.ts` | 1 ligne : `'titreDocument'` dans `COMMENTABLE_INLINE_NODES`, repérée par `DSSN` | les commentaires posés sur le titre du document sont gardés (exigé par le test `inlineNodeCommentsSchema` de Docs) | 2026-12-21 |
-| `src/frontend/servers/y-provider/src/blockSpecs/index.ts` | 1 import + `gardeTexte`, `gardeEmbleme` dans les blocs et `titreDocument` dans les contenus en ligne, repérés par `DSSN` | le schéma du serveur doit rester celui de l'éditeur | 2026-12-20 |
+| `src/frontend/apps/impress/src/features/docs/doc-export/hooks/useExportXL.tsx` | 1 import + `preparerSommaire(...)` autour du document exporté, repérés par `DSSN` | donner les titres du document au sommaire (PDF, Word, ODT) | 2026-12-21 |
+| `src/frontend/servers/y-provider/src/blockSpecs/index.ts` | 1 import + `gardeTexte`, `gardeEmbleme`, `sommaire` dans les blocs et `titreDocument` dans les contenus en ligne, repérés par `DSSN` | le schéma du serveur doit rester celui de l'éditeur | 2026-12-20 |
 
 En cas de conflit sur ces fichiers lors d'une mise à jour : garder la version
 officielle, puis remettre les lignes marquées `DSSN` (elles ne dépendent de
-rien d'autre que de `@/features/dssn/dictee`, `@/features/dssn/page-garde` et
+rien d'autre que de `@/features/dssn/dictee`, `@/features/dssn/page-garde`, `@/features/dssn/sommaire` et
 `./PageDeGarde` pour y-provider).
 
 ## Fichiers ajoutés (dossier `dssn/`)
@@ -51,6 +52,7 @@ rien d'autre que de `@/features/dssn/dictee`, `@/features/dssn/page-garde` et
 | `src/backend/dssn_docs/tests/` | 97 tests (dont 60 pour la dictée), `conftest.py` |
 | `src/frontend/apps/impress/src/features/dssn/dictee/` | enregistreur de dictée : découpage aux pauses (`decoupeur.ts`, 19 tests vitest dans `__tests__/`), micro, bloc + panneau repris des composants de Docs/BlockNote, placement, traductions (`i18n.ts`), menu « / » |
 | `src/frontend/apps/impress/src/features/dssn/page-garde/` | page de garde officielle : blocs de zones en texte riche, drapeau/logo, titre du document en ligne, protection au clavier et au collage, menu « / », exports PDF/Word/ODT, 68 tests vitest (voir `dssn/PAGE-DE-GARDE.md`) |
+| `src/frontend/apps/impress/src/features/dssn/sommaire/` | sommaire automatique : bloc, menu « / », exports, 9 tests vitest (voir `dssn/PAGE-DE-GARDE.md`, section 6) |
 | `src/frontend/servers/y-provider/src/blockSpecs/PageDeGarde.ts` | même schéma de page de garde côté serveur de collaboration |
 
 ## Configuration requise (hors git)
@@ -83,3 +85,4 @@ Dictée vocale (éteinte par défaut) : `DSSN_DICTEE_ENABLED=True`, avec
 | 2026-12-20 | page de garde officielle (modèle ministère) : menu « / » « Modèles officiels », zones en texte riche, titre du document toujours à jour, logo, exports PDF/Word/ODT |
 | 2026-12-21 | page de garde : image facultative à gauche de la date ; drapeau, logo, image, filets et cadre du titre redimensionnables par poignées |
 | 2026-12-21 | page de garde : robustesse (clavier, collage, valeurs invalides, adresses d'images, exports HTML et Markdown, pannes d'envoi, commentaires sur le titre) |
+| 2026-12-21 | sommaire automatique après la page de garde ou par `/sommaire` |

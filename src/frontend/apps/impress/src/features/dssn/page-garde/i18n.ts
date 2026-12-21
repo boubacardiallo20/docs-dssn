@@ -8,6 +8,11 @@ const FR: Record<string, string> = {
   'Cover page — ministry': 'Page de garde — ministère',
   'Official cover page: header, framed title, date':
     'Page de garde officielle : en-tête, titre encadré, date',
+  'Summary of the document': 'Sommaire',
+  'List of the headings, always up to date':
+    'Liste des titres du document, toujours à jour',
+  'The headings of the document will appear here.':
+    'Les titres du document s’afficheront ici.',
   'Official templates': 'Modèles officiels',
   'Cover page': 'Page de garde',
   Country: 'Pays',

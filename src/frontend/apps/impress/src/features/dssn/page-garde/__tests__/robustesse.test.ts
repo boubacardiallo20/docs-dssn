@@ -324,7 +324,7 @@ describe('page de garde : clavier et collage', () => {
     aller('devise');
     getPageDeGardeSlashMenuItems(editor)[0].onItemClick();
     expect(types()).toBe(
-      `${depart.replace(/ pageBreak paragraph$/, '')} pageBreak ${depart} pageBreak paragraph`,
+      `${depart.replace(/ pageBreak sommaire.*$/, '')} pageBreak ${depart} pageBreak sommaire pageBreak paragraph`,
     );
   });
 

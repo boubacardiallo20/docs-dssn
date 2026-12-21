@@ -11,6 +11,7 @@ import { InterlinkingLinkInline } from './InterlinkingLinkInline';
 import {
   GardeEmblemeBlock,
   GardeTexteBlock,
+  SommaireBlock,
   TitreDocumentInline,
 } from './PageDeGarde'; // DSSN : page de garde
 import { PdfBlock } from './Pdf';
@@ -28,6 +29,7 @@ export const docsBlockNoteSchema = withPageBreak(
       uploadLoader: UploadLoaderBlock(),
       gardeTexte: GardeTexteBlock(), // DSSN
       gardeEmbleme: GardeEmblemeBlock(), // DSSN
+      sommaire: SommaireBlock(), // DSSN
     },
     inlineContentSpecs: {
       ...defaultInlineContentSpecs,

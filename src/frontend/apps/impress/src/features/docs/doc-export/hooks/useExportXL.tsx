@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DocsBlockNoteEditor } from '@/docs/doc-editor/types';
 import { Doc } from '@/docs/doc-management/types';
+import { preparerSommaire } from '@/features/dssn/sommaire/titres'; // DSSN : sommaire
 import { fallbackLng } from '@/i18n/config';
 
 import { exportCorsResolveFileUrl } from '../api/exportResolveFileUrl';
@@ -36,11 +37,9 @@ export const useExportXL = (doc: Doc, editor?: DocsBlockNoteEditor) => {
       return;
     }
 
-    const exportDocument = await expandDocChildrenBlocks(
-      editor.document,
-      doc.id,
-      queryClient,
-    );
+    const exportDocument = preparerSommaire(
+      await expandDocChildrenBlocks(editor.document, doc.id, queryClient),
+    ); // DSSN : sommaire
     const interlinkTitles = await resolveInterlinkTitles(
       exportDocument,
       queryClient,

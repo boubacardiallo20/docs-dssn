@@ -139,7 +139,31 @@ Limites connues :
 - les protections de frappe sont vérifiées au clavier physique, pas avec le
   clavier d'un téléphone.
 
-## 6. Suites possibles
+## 6. Sommaire automatique (21/12/2026)
+
+Bloc « Sommaire » (`/sommaire`, groupe « Modèles officiels »), ajouté aussi
+après la page de garde. Il liste les titres de niveau 1 à 3, se met à jour
+pendant la frappe et un clic mène au titre. Il n'enregistre rien dans le
+document : il est recalculé à l'affichage.
+
+| Format | Résultat |
+|---|---|
+| PDF | table des matières de Typst, numéros de page exacts, lignes cliquables |
+| Word | champ « Table des matières » déjà rempli ; Word propose à l'ouverture de mettre à jour les champs, ce qui écrit les numéros de page |
+| ODT | lignes cliquables, numéros de page calculés à l'ouverture |
+| HTML, Markdown | liste des titres (liens en HTML), sans numéro de page |
+
+![Sommaire dans l'éditeur, puis en PDF, Word et ODT](images/garde-6-sommaire.png)
+
+Sans aucun titre, le sommaire et le saut de page qui le suit sont omis des
+exports PDF, Word et ODT : pas de page blanche. Dans l'éditeur, une indication
+rappelle son rôle.
+
+Fichiers : `src/frontend/apps/impress/src/features/dssn/sommaire/` (`titres.ts`,
+`bloc.tsx`, `menu.tsx`, `export.ts`, 9 tests), schéma serveur dans
+`PageDeGarde.ts` de y-provider.
+
+## 7. Suites possibles
 
 - « Nouveau document officiel » dans le bouton « Nouveau » ;
 - autres modèles : note de service, procès-verbal, rapport avec sommaire ;

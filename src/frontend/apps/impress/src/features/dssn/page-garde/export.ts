@@ -8,6 +8,7 @@
  * - Word : paragraphes centrés, titre dans un tableau à double bordure ;
  * - ODT : styles de paragraphe par zone, titre encadré d'une double bordure.
  */
+import { odtDefaultSchemaMappings } from '@blocknote/xl-odt-exporter';
 import { TypstExporter, strLit } from '@blocknote/xl-pdf-exporter';
 import {
   AlignmentType,
@@ -36,7 +37,13 @@ import {
   odtRegisterParagraphStyleForBlock,
 } from '@/docs/doc-export/utils';
 
-import { titreDuDocument } from './blocs';
+import {
+  avecSignet,
+  blockMappingSommaireDocx,
+  blockMappingSommaireODT,
+  blockMappingSommairePDF,
+} from '../sommaire/export';
+
 import {
   BANDE,
   CADRE,
@@ -55,6 +62,7 @@ import {
   tailleImage,
   zoneValidee,
 } from './config';
+import { titreDuDocument } from './titre';
 
 const pt = (n: number) => `${Number(n.toFixed(2))}pt`;
 
@@ -671,12 +679,25 @@ export const blockMappingGardeEmblemeODT: DocsExporterODT['mappings']['blockMapp
 export const inlineMappingTitreDocumentODT: DocsExporterODT['mappings']['inlineContentMapping']['titreDocument'] =
   () => titreDuDocument();
 
+/** Titres ODT de BlockNote, avec le signet dont le sommaire a besoin. */
+const blockMappingTitreODT: DocsExporterODT['mappings']['blockMapping']['heading'] =
+  async (block, ...suite) =>
+    avecSignet(
+      block.id,
+      await (
+        odtDefaultSchemaMappings.blockMapping.heading as (
+          ...args: unknown[]
+        ) => unknown
+      )(block, ...suite),
+    ) as React.ReactNode;
+
 // --- Regroupement pour les correspondances d'export de Docs ------------------
 
 export const exportPageDeGardePDF = {
   blocs: {
     gardeTexte: blockMappingGardeTextePDF,
     gardeEmbleme: blockMappingGardeEmblemePDF,
+    sommaire: blockMappingSommairePDF,
   },
   inlines: { titreDocument: inlineMappingTitreDocumentPDF },
 };
@@ -684,6 +705,7 @@ export const exportPageDeGardeDocx = {
   blocs: {
     gardeTexte: blockMappingGardeTexteDocx,
     gardeEmbleme: blockMappingGardeEmblemeDocx,
+    sommaire: blockMappingSommaireDocx,
   },
   inlines: { titreDocument: inlineMappingTitreDocumentDocx },
 };
@@ -691,6 +713,8 @@ export const exportPageDeGardeODT = {
   blocs: {
     gardeTexte: blockMappingGardeTexteODT,
     gardeEmbleme: blockMappingGardeEmblemeODT,
+    sommaire: blockMappingSommaireODT,
+    heading: blockMappingTitreODT,
   },
   inlines: { titreDocument: inlineMappingTitreDocumentODT },
 };

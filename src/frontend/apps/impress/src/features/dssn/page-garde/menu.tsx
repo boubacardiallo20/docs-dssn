@@ -1,6 +1,8 @@
 import { DefaultReactSuggestionItem } from '@blocknote/react';
 import i18next, { t } from 'i18next';
 
+import { TYPE_SOMMAIRE } from '../sommaire/titres';
+
 import { TYPE_EMBLEME, TYPE_TITRE_DOCUMENT, TYPE_ZONE, Zone } from './config';
 import { ajouterTraductionsPageDeGarde } from './i18n';
 
@@ -71,6 +73,8 @@ export const blocsPageDeGardeMinistere = (): NouveauBloc[] => [
   zone('direction'),
   zone('cadre', [{ type: TYPE_TITRE_DOCUMENT, props: {} }]),
   zone('date', moisEnCours()),
+  { type: 'pageBreak' },
+  { type: TYPE_SOMMAIRE },
   { type: 'pageBreak' },
   // Le texte du document reprend après le saut de page.
   { type: 'paragraph' },

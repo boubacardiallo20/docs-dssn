@@ -67,3 +67,13 @@ export const TitreDocumentInline = createInlineContentSpec(
     },
   },
 );
+
+// Le sommaire n'enregistre rien : l'éditeur le recalcule à l'affichage. Comme
+// docChildren, il ne laisse rien dans les conversions du serveur.
+export const SommaireBlock = createBlockSpec(
+  { type: 'sommaire' as const, propSchema: {}, content: 'none' as const },
+  {
+    render: () => ({ dom: document.createElement('div') }),
+    toExternalHTML: () => ({ dom: document.createElement('div') }),
+  },
+);
