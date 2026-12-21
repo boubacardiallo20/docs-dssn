@@ -56,7 +56,9 @@ instant, le temps que le thème soit connu.
 ## Activer ou retirer
 
 `FRONTEND_THEME=dssn` et `THEME_CUSTOMIZATION_FILE_PATH=/app/dssn_docs/theme.json`
-dans `env.d/development/common`, puis `docker compose up -d --no-deps app-dev`.
+dans `env.d/development/common`, puis `docker compose up -d --no-deps app-dev`
+et `docker compose exec nginx nginx -s reload` (sans quoi les images des documents
+ne s'affichent plus : nginx garde l'ancienne adresse du serveur).
 Sans ces lignes, Docs reprend ses couleurs et ses images. En production : mêmes
 variables dans l'environnement du backend.
 
@@ -77,7 +79,8 @@ relancer cette commande. Un test échoue si les jetons ne sont plus à jour.
 
 ## Reste à faire
 
-- icône d'onglet, liens du pied de page, drapeau et « République du Sénégal » ;
+- icône d'onglet, liens du pied de page, drapeau et « République du Sénégal » :
+  proposition en attente, voir [LOGOS.md](LOGOS.md) ;
 - images encore violettes ou bleues : captures d'écran de l'accueil, pages
   d'erreur, présentation des fonctions ;
 - couleurs hors thème : ombres, liens des PDF, e-mails (`#000091`).

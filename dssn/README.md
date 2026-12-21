@@ -65,6 +65,7 @@ Format des commits, comme le projet d'origine (gitmoji) avec la portée `dssn` :
 - [ACTIONS-IA.md](ACTIONS-IA.md) : **nouvelles actions d'IA pour l'administration** (à démarrer)
 - [DICTEE.md](DICTEE.md) : **dictée vocale** (`/dict`, texte tel quel ou traduit) — fonctionne en dev, éteinte par défaut
 - [THEME.md](THEME.md) : couleurs du Sénégal, activation et modification
+- [LOGOS.md](LOGOS.md) : icône d'onglet, pied de page et drapeau (proposition, pas encore appliquée)
 - [PISTES.md](PISTES.md) : améliorations pour l'administration sénégalaise (arabe, langues nationales, documents officiels…)
 - `bin/` : scripts de suivi
 
