@@ -25,6 +25,20 @@ du ministère.
 - **Logo** : survoler le drapeau → « Changer le logo » (image téléversée comme
   les images de Docs, après analyse du serveur) ou « Drapeau » pour revenir au
   drapeau.
+- **Image à gauche de la date** (facultative : illustration, cachet, logo d'un
+  partenaire…) : bouton « Ajouter une image », puis au survol « Changer
+  l'image » ou « Retirer l'image ». Proportions gardées, bas aligné sur la date. Le bouton n'apparaît ni en lecture seule ni
+  dans les exports.
+- **Redimensionner** : le drapeau, le logo, l'image de la date et les deux
+  filets tricolores et le cadre du titre (largeur seulement ; la hauteur du
+  cadre suit le texte) ont les mêmes
+  poignées que les images de Docs (au survol, à gauche et à droite). Largeur
+  enregistrée en points (`largeurLogo`, `largeurImage`, `largeurFilet`,
+  `largeurCadre`, 0 = automatique) et
+  reprise par les trois exports ; Ctrl+Z annule. Limites (`config.ts`) : drapeau
+  et logo 300 × 90 pt, image 325 × 200 pt, filets et cadre 484 pt, pour que la page de garde tienne sur
+  une page et que l'image reste avant la date. « Drapeau » et « Retirer
+  l'image » remettent la taille automatique.
 - La page de garde est précédée d'un saut de page si elle n'est pas en tête du
   document, et suivie d'un saut de page puis d'un paragraphe vide pour la suite.
 - En lecture seule, les zones vides et les boutons du logo ne s'affichent pas.
@@ -40,6 +54,8 @@ du ministère.
 | ODT | styles de paragraphe par zone, drapeau en image, titre encadré d'une double bordure |
 
 ![PDF](images/garde-3-pdf.png)
+
+![Image à gauche de la date : PDF, Word, ODT](images/garde-5-image-date.png)
 
 ![Word et ODT (ouverts dans LibreOffice)](images/garde-4-word-odt.png)
 
@@ -62,12 +78,14 @@ Points techniques :
 | Fichier | Rôle |
 |---|---|
 | `src/frontend/apps/impress/src/features/dssn/page-garde/config.ts` | types, zones, tailles et positions du modèle (en points), couleurs, drapeau |
-| `…/page-garde/blocs.tsx` | blocs `gardeTexte` (zone de texte), `gardeEmbleme` (drapeau ou logo), contenu en ligne `titreDocument`, navigation au clavier |
+| `…/page-garde/blocs.tsx` | blocs `gardeTexte` (zone de texte), `gardeEmbleme` (drapeau ou logo), contenu en ligne `titreDocument` |
+| `…/page-garde/clavier.ts` | protection des zones : touches, raccourcis Markdown, collage |
 | `…/page-garde/styles.ts` | rendu dans l'éditeur (mêmes proportions que le PDF) |
 | `…/page-garde/menu.tsx` | entrées du menu « / » et blocs du modèle |
 | `…/page-garde/export.ts` | correspondances PDF, Word et ODT |
 | `…/page-garde/i18n.ts` | traductions françaises |
-| `…/page-garde/__tests__/export.test.ts` | 9 tests vitest (modèle, Typst) |
+| `…/page-garde/__tests__/export.test.ts` | 15 tests vitest (modèle, Typst) |
+| `…/page-garde/__tests__/robustesse.test.ts` | 53 tests vitest (valeurs invalides, clavier, collage, Markdown) |
 | `src/frontend/servers/y-provider/src/blockSpecs/PageDeGarde.ts` | copie du schéma pour le serveur de collaboration (mêmes types et propriétés) |
 
 Fichiers d'origine touchés : voir `dssn/MODIFS.md`.
@@ -80,10 +98,48 @@ Fichiers d'origine touchés : voir `dssn/MODIFS.md`.
 - changement de logo (téléversement + analyse `media-check`) ;
 - lecture seule (lien public en lecture, sans connexion) ;
 - exports PDF, Word, ODT téléchargés depuis Docs ;
-- `tsc`, ESLint, vitest (9 tests page de garde + 351 tests éditeur/exports de
+- `tsc`, ESLint, vitest (15 tests page de garde + 351 tests éditeur/exports de
   Docs), y-provider : `tsc`, ESLint, 41 tests.
 
-## 5. Suites possibles
+Ajout du 21/12/2026, image à gauche de la date : ajout, rechargement, saisie de
+la date, retrait, exports PDF, Word et ODT. Redimensionnement du drapeau, du
+logo et de l'image : limites, annulation, rechargement, exports, page unique aux
+tailles maximales.
+
+## 5. Robustesse (21/12/2026)
+
+Comportement garanti, vérifié par les tests et dans le navigateur :
+
+| Situation | Résultat |
+|---|---|
+| Retour arrière au début d'une zone, Suppr à la fin, zone vide comprise | rien n'est supprimé ni fusionné ; pour retirer une zone, sélection puis Suppr, ou menu du bloc |
+| Zone restée seule (tout le reste supprimé) | Retour arrière la change en paragraphe |
+| `#`, `-`, `1.`, `>`, `«`, `[ ]`, `---`, ` ``` ` en début de zone, Tab, Ctrl+Alt+1… | le texte est écrit tel quel, la zone garde sa forme |
+| Collage de plusieurs lignes, d'un titre ou d'une liste | des lignes dans la même zone, gras et liens gardés |
+| Copie de la page entière | recollée à l'identique |
+| Seconde page de garde demandée depuis une zone ou un bloc imbriqué | insérée après la première, au premier niveau |
+| Largeur invalide (texte, NaN, négative, énorme), zone inconnue | valeur automatique ou limite du modèle, mise en forme neutre ; le texte est gardé |
+| Adresse d'image refusée par `isSafeUrl` (`javascript:`, `data:`…) | ignorée à l'écran et dans tous les exports |
+| Zone vide | indication grise à l'écran (« Nom du ministère »…), jamais imprimée ni exportée |
+| Logo introuvable | drapeau, à l'écran et dans les exports |
+| Fichier qui n'est pas une image, envoi en échec, analyse refusée | message d'erreur, l'image précédente reste |
+| Bloc supprimé par un autre auteur pendant l'envoi | envoi abandonné sans erreur |
+
+Alignement sur Docs : contrôle `isSafeUrl`, messages `useToastProvider`, images
+décoratives en `pdf.artifact` et texte de remplacement du logo (PDF/UA),
+commentaires gardés sur le titre. L'export HTML emporte la mise en forme de la
+page de garde, sans bouton ni poignée.
+
+Limites connues :
+
+- l'export Markdown garde le texte et l'adresse des images, sans les joindre à
+  l'archive (Docs ne joint que les fichiers de ses propres blocs) ; ni drapeau
+  ni cadre, que Markdown ne sait pas décrire ;
+- Word et ODT vérifiés avec LibreOffice, pas avec Microsoft Word ;
+- les protections de frappe sont vérifiées au clavier physique, pas avec le
+  clavier d'un téléphone.
+
+## 6. Suites possibles
 
 - « Nouveau document officiel » dans le bouton « Nouveau » ;
 - autres modèles : note de service, procès-verbal, rapport avec sommaire ;

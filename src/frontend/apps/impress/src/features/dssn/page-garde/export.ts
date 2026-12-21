@@ -15,6 +15,7 @@ import {
   ImageRun,
   Paragraph,
   type ParagraphChild,
+  Tab,
   Table,
   TableCell,
   TableRow,
@@ -45,10 +46,14 @@ import {
   EMBLEME,
   ETOILE,
   FILET,
+  IMAGE_DATE,
   PAGE,
   TYPE_TITRE_DOCUMENT,
   ZONE_STYLE,
   Zone,
+  emblemeValide,
+  tailleImage,
+  zoneValidee,
 } from './config';
 
 const pt = (n: number) => `${Number(n.toFixed(2))}pt`;
@@ -89,19 +94,78 @@ const logoPng = async (
     if (!blob.type.includes('image')) {
       return undefined;
     }
-    return blob.type.includes('svg')
+    const image = blob.type.includes('svg')
       ? await convertSvgToPng(await blob.text(), largeur)
       : await convertBlobToPng(blob, largeur);
+    // Trop grande pour le navigateur, l'image convertie est vide (« data:, »).
+    return image?.png.startsWith('data:image/png;base64,') &&
+      image.width > 0 &&
+      image.height > 0
+      ? image
+      : undefined;
   } catch {
     return undefined;
   }
 };
 
+/** Largeur du texte dans les pages Word et ODT de Docs, en points. */
+const LARGEUR_BUREAUTIQUE = 451;
+/** Part de la largeur du texte prise par le cadre (Word, ODT). */
+const partCadre = (largeur: number) =>
+  (largeur || CADRE.largeur) / CADRE.largeur;
+
+/** Image à gauche de la date : PNG et taille en points. */
+const imageDate = async (
+  { image: url, largeurImage }: { image: string; largeurImage: number },
+  resoudre: (url: string) => Promise<Blob>,
+) => {
+  // Trois pixels par point : net à l'impression, même agrandie.
+  const image = await logoPng(url, resoudre, IMAGE_DATE.largeurMax * 3);
+  return image
+    ? {
+        png: image.png,
+        ...tailleImage(IMAGE_DATE, image.width, image.height, largeurImage),
+      }
+    : undefined;
+};
+
+/** Drapeau ou logo pour Word et ODT : PNG et taille en points. */
+const imageEmbleme = async (
+  { logo, largeurLogo }: { logo: string; largeurLogo: number },
+  resoudre: (url: string) => Promise<Blob>,
+) => {
+  const pixels = EMBLEME.largeurMax * 3;
+  const image =
+    (await logoPng(logo, resoudre, pixels)) ??
+    (await convertSvgToPng(DRAPEAU_SVG, pixels));
+  return {
+    png: image.png,
+    ...tailleImage(EMBLEME, image.width, image.height, largeurLogo),
+  };
+};
+
+/** Filet tricolore pour Word et ODT : PNG et taille en points. */
+const imageFilet = async (largeurFilet: number) => {
+  const largeur = Math.min(largeurFilet || FILET.largeur, LARGEUR_BUREAUTIQUE);
+  const tiers = largeur / 3;
+  const bandes = [COULEURS.vert, COULEURS.or, COULEURS.rouge]
+    .map(
+      (couleur, i) =>
+        `<rect x="${i * tiers}" width="${tiers}" height="${FILET.epaisseur}" fill="${couleur}"/>`,
+    )
+    .join('');
+  const { png } = await convertSvgToPng(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${largeur} ${FILET.epaisseur}">${bandes}</svg>`,
+    largeur * 3,
+  );
+  return { png, largeur, hauteur: FILET.epaisseur };
+};
+
 // --- PDF (Typst) ------------------------------------------------------------
 
 /** Drapeau dessiné en Typst (trois bandes et l'étoile), sans image. */
-export const drapeauTypst = () => {
-  const { largeur, hauteur } = EMBLEME;
+export const drapeauTypst = (largeur = EMBLEME.largeur) => {
+  const hauteur = (largeur * 2) / 3;
   const echelle = largeur / 90;
   const bande = largeur / 3;
   const rect = (x: number, couleur: string) =>
@@ -109,22 +173,30 @@ export const drapeauTypst = () => {
   const points = ETOILE.map(
     ([x, y]) => `(${pt(x * echelle)}, ${pt(y * echelle)})`,
   ).join(', ');
-  return `box(width: ${pt(largeur)}, height: ${pt(hauteur)}, { ${rect(0, COULEURS.vert)}; ${rect(bande, COULEURS.or)}; ${rect(2 * bande, COULEURS.rouge)}; place(polygon(fill: ${rgb(COULEURS.vert)}, stroke: none, ${points})) })`;
+  return `pdf.artifact(box(width: ${pt(largeur)}, height: ${pt(hauteur)}, { ${rect(0, COULEURS.vert)}; ${rect(bande, COULEURS.or)}; ${rect(2 * bande, COULEURS.rouge)}; place(polygon(fill: ${rgb(COULEURS.vert)}, stroke: none, ${points})) }))`;
 };
 
 const tricolore = (largeur: number, hauteur: number) => {
   const tiers = largeur / 3;
   const morceau = (couleur: string) =>
     `rect(width: ${pt(tiers)}, height: ${pt(hauteur)}, fill: ${rgb(couleur)}, stroke: none)`;
-  return `stack(dir: ltr, ${morceau(COULEURS.vert)}, ${morceau(COULEURS.or)}, ${morceau(COULEURS.rouge)})`;
+  // Décor : ignoré des lecteurs d'écran (PDF/UA), comme les images de Docs.
+  return `pdf.artifact(stack(dir: ltr, ${morceau(COULEURS.vert)}, ${morceau(COULEURS.or)}, ${morceau(COULEURS.rouge)}))`;
 };
 
 /**
  * Code Typst d'une zone, à partir de son contenu déjà converti en Typst.
  * Fonction pure, testée dans __tests__.
  */
-export const zoneTypst = (zone: Zone, contenu: string) => {
-  if (!contenu.trim()) {
+export const zoneTypst = (
+  zone: Zone,
+  contenu: string,
+  image = '',
+  hauteurImage = 0,
+  largeurFilet = 0,
+  largeurCadre = 0,
+) => {
+  if (!contenu.trim() && !image) {
     return '';
   }
   const s = ZONE_STYLE[zone];
@@ -140,48 +212,74 @@ export const zoneTypst = (zone: Zone, contenu: string) => {
   const texte = `text(${options})[${zone === 'date' ? `#underline[${corps}]` : corps}]`;
 
   if (zone === 'cadre') {
-    const cadre = `rect(width: ${pt(CADRE.largeur)}, stroke: 1.2pt, inset: 3pt, rect(width: 100%, stroke: 1.2pt, inset: (x: 14pt, y: 18pt), align(center, ${texte})))`;
-    return `${ecart(s.avant)}#block(width: 100%, align(center, stack(dir: ttb, ${tricolore(FILET.largeur, FILET.epaisseur)}, v(${pt(CADRE.filetApres)}), ${cadre})))`;
+    const cadre = `rect(width: ${pt(largeurCadre || CADRE.largeur)}, stroke: 1.2pt, inset: 3pt, rect(width: 100%, stroke: 1.2pt, inset: (x: 14pt, y: 18pt), align(center, ${texte})))`;
+    return `${ecart(s.avant)}#block(width: 100%, align(center, stack(dir: ttb, ${tricolore(largeurFilet || FILET.largeur, FILET.epaisseur)}, v(${pt(CADRE.filetApres)}), ${cadre})))`;
   }
   if (zone === 'date') {
-    return `${ecart(s.avant)}#block(width: 100%, inset: (left: ${pt(DATE_GAUCHE)}), ${texte})`;
+    // L'image monte dans le blanc au-dessus de la date, qui garde sa place ;
+    // plus haute que ce blanc, elle fait descendre la date.
+    const avant = s.avant + Math.max(0, hauteurImage - IMAGE_DATE.blanc);
+    const gauche = image ? `place(bottom + left, ${image}); ` : '';
+    return `${ecart(avant)}#block(width: 100%, { ${gauche}pad(left: ${pt(DATE_GAUCHE)}, ${texte}) })`;
   }
   return `${ecart(s.avant)}#block(width: 100%, align(center, ${texte}))`;
 };
 
 /** Code Typst du drapeau (ou du logo), du filet et de la bande de pied. */
-export const emblemeTypst = (logo = '') => {
+export const emblemeTypst = (logo = '', largeurFilet = 0) => {
   // La bande de pied est placée par rapport à la page : `place` se repère sur
   // le bloc qui l'entoure, dont on retranche la position dans la page.
   const bande = `#context { let p = here().position(); place(top + left, dx: -p.x, dy: ${pt(PAGE.hauteur - BANDE.hauteur)} - p.y, ${tricolore(PAGE.largeur, BANDE.hauteur)}) }`;
-  return `${bande}\n${ecart(EMBLEME.avant)}#block(width: 100%, align(center, stack(dir: ttb, ${logo || drapeauTypst()}, v(${pt(EMBLEME.filetAvant)}), ${tricolore(FILET.largeur, FILET.epaisseur)})))`;
+  return `${bande}\n${ecart(EMBLEME.avant)}#block(width: 100%, align(center, stack(dir: ttb, ${logo || drapeauTypst()}, v(${pt(EMBLEME.filetAvant)}), ${tricolore(largeurFilet || FILET.largeur, FILET.epaisseur)})))`;
 };
 
-export const blockMappingGardeTextePDF: DocsBlockMappingPDF<'gardeTexte'> = (
-  block,
-  exporter,
-) =>
-  zoneTypst(
-    block.props.zone,
-    exporter.transformInlineContent(block.content).join(''),
+export const blockMappingGardeTextePDF: DocsBlockMappingPDF<
+  'gardeTexte'
+> = async (block, exporter) => {
+  const props = zoneValidee(block.props);
+  const { zone, image: url } = props;
+  const contenu = exporter.transformInlineContent(block.content).join('');
+  const image = await imageDate(props, (adresse) =>
+    exporter.resolveFile(adresse),
   );
+  if (!image) {
+    const { largeurFilet, largeurCadre } = props;
+    return zoneTypst(zone, contenu, '', 0, largeurFilet, largeurCadre);
+  }
+  const chemin = (
+    exporter as unknown as TypstExporter<never, never, never>
+  ).registerImageBytes(`${url}|garde-date`, octets(image.png));
+  return zoneTypst(
+    zone,
+    contenu,
+    `pdf.artifact(image(${strLit(chemin)}, width: ${pt(image.largeur)}, height: ${pt(image.hauteur)}))`,
+    image.hauteur,
+  );
+};
 
 export const blockMappingGardeEmblemePDF: DocsBlockMappingPDF<
   'gardeEmbleme'
 > = async (block, exporter) => {
+  const { logo, largeurLogo, largeurFilet } = emblemeValide(block.props);
   const png = await logoPng(
-    block.props.logo,
+    logo,
     (url) => exporter.resolveFile(url),
-    EMBLEME.largeur * 4,
+    EMBLEME.largeurMax * 3,
   );
-  if (!png?.png) {
-    return emblemeTypst();
+  if (!png) {
+    const { largeur } = tailleImage(EMBLEME, 3, 2, largeurLogo);
+    return emblemeTypst(drapeauTypst(largeur), largeurFilet);
   }
   const chemin = (
     exporter as unknown as TypstExporter<never, never, never>
-  ).registerImageBytes(`${block.props.logo}|garde`, octets(png.png));
+  ).registerImageBytes(`${logo}|garde`, octets(png.png));
+  // Taille automatique : le logo tient dans la place du drapeau.
+  const { largeur, hauteur } = largeurLogo
+    ? tailleImage(EMBLEME, png.width, png.height, largeurLogo)
+    : EMBLEME;
   return emblemeTypst(
-    `box(width: ${pt(EMBLEME.largeur)}, height: ${pt(EMBLEME.hauteur)}, image(${strLit(chemin)}, width: 100%, height: 100%, fit: "contain"))`,
+    `box(width: ${pt(largeur)}, height: ${pt(hauteur)}, image(${strLit(chemin)}, width: 100%, height: 100%, fit: "contain", alt: "Logo"))`,
+    largeurFilet,
   );
 };
 
@@ -245,20 +343,30 @@ const morceauxDocx = (
   return morceaux;
 };
 
-const filetDocx = (avant: number) =>
-  new Paragraph({
+const filetDocx = async (avant: number, largeurFilet: number) => {
+  const filet = await imageFilet(largeurFilet);
+  return new Paragraph({
     alignment: AlignmentType.CENTER,
     spacing: { before: twips(avant), after: 0 },
-    children: [COULEURS.vert, COULEURS.or, COULEURS.rouge].map(
-      (couleur) =>
-        new TextRun({ text: '━━', color: couleur.slice(1), size: demi(9) }),
-    ),
+    children: [
+      new ImageRun({
+        type: 'png',
+        data: octets(filet.png),
+        transformation: {
+          width: Math.round((filet.largeur * 4) / 3),
+          height: Math.round((filet.hauteur * 4) / 3),
+        },
+      }),
+    ],
   });
+};
 
 export const blockMappingGardeTexteDocx: DocsExporterDocx['mappings']['blockMapping']['gardeTexte'] =
-  (block, exporter) => {
-    const zone = block.props.zone;
-    if (!block.content.length) {
+  async (block, exporter) => {
+    const props = zoneValidee(block.props);
+    const zone = props.zone;
+    const image = await imageDate(props, (url) => exporter.resolveFile(url));
+    if (!block.content.length && !image) {
       return [];
     }
     const s = ZONE_STYLE[zone];
@@ -273,10 +381,14 @@ export const blockMappingGardeTexteDocx: DocsExporterDocx['mappings']['blockMapp
       const bordure = { style: BorderStyle.DOUBLE, size: 6, color: '161616' };
       const aucune = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
       return [
-        filetDocx(s.avant),
+        await filetDocx(s.avant, props.largeurFilet),
         new Paragraph({ spacing: { before: twips(CADRE.filetApres - 12) } }),
         new Table({
-          width: { size: 100, type: WidthType.PERCENTAGE },
+          alignment: AlignmentType.CENTER,
+          width: {
+            size: Math.round(partCadre(props.largeurCadre) * 100),
+            type: WidthType.PERCENTAGE,
+          },
           borders: {
             top: bordure,
             bottom: bordure,
@@ -314,24 +426,43 @@ export const blockMappingGardeTexteDocx: DocsExporterDocx['mappings']['blockMapp
       alignment: zone === 'date' ? AlignmentType.LEFT : AlignmentType.CENTER,
       // Pour la date, l'écart du PDF moins la place prise par le cadre en Word.
       spacing: {
-        before: twips(zone === 'date' ? s.avant * 0.8 : s.avant),
+        before: twips(
+          zone === 'date' && !image
+            ? s.avant * 0.8
+            : Math.max(s.avant - (image?.hauteur ?? 0), Math.min(s.avant, 16)),
+        ),
         after: 0,
       },
-      indent: zone === 'date' ? { left: twips(DATE_GAUCHE - 24) } : undefined,
-      children: morceaux,
+      // Avec une image, la première ligne part de la marge : l'image, une
+      // tabulation, puis la date à sa place.
+      indent:
+        zone === 'date'
+          ? {
+              left: twips(DATE_GAUCHE - 24),
+              hanging: image ? twips(DATE_GAUCHE - 24) : undefined,
+            }
+          : undefined,
+      children: image
+        ? [
+            new ImageRun({
+              type: 'png',
+              data: octets(image.png),
+              transformation: {
+                width: Math.round((image.largeur * 4) / 3),
+                height: Math.round((image.hauteur * 4) / 3),
+              },
+            }),
+            new TextRun({ children: [new Tab()] }),
+            ...morceaux,
+          ]
+        : morceaux,
     });
   };
 
 export const blockMappingGardeEmblemeDocx: DocsExporterDocx['mappings']['blockMapping']['gardeEmbleme'] =
   async (block, exporter) => {
-    const image =
-      (await logoPng(
-        block.props.logo,
-        (url) => exporter.resolveFile(url),
-        EMBLEME.largeur * 4,
-      )) ?? (await convertSvgToPng(DRAPEAU_SVG, EMBLEME.largeur * 4));
-    // Pixels à 96 ppp ; la hauteur suit les proportions de l'image.
-    const largeur = Math.round((EMBLEME.largeur * 4) / 3);
+    const props = emblemeValide(block.props);
+    const image = await imageEmbleme(props, (url) => exporter.resolveFile(url));
     return [
       new Paragraph({
         alignment: AlignmentType.CENTER,
@@ -341,13 +472,14 @@ export const blockMappingGardeEmblemeDocx: DocsExporterDocx['mappings']['blockMa
             type: 'png',
             data: octets(image.png),
             transformation: {
-              width: largeur,
-              height: Math.round((largeur * image.height) / image.width),
+              // Pixels à 96 ppp
+              width: Math.round((image.largeur * 4) / 3),
+              height: Math.round((image.hauteur * 4) / 3),
             },
           }),
         ],
       }),
-      filetDocx(EMBLEME.filetAvant - 8),
+      await filetDocx(EMBLEME.filetAvant - 8, props.largeurFilet),
     ];
   };
 
@@ -366,7 +498,14 @@ const e = React.createElement;
  * Style de paragraphe ODT d'une zone : alignement, écart avant et mise en
  * forme du texte (le gras, l'italique… du texte s'y ajoutent).
  */
-const styleZoneODT = (exporter: unknown, zone: Zone) => {
+const styleZoneODT = (
+  exporter: unknown,
+  zone: Zone,
+  hauteurImage = 0,
+  largeurCadre = 0,
+) => {
+  const retraitCadre =
+    (LARGEUR_BUREAUTIQUE * (1 - partCadre(largeurCadre))) / 2;
   const s = ZONE_STYLE[zone];
   const cadre = zone === 'cadre';
   return (exporter as ExporteurODT).registerStyle((nom) =>
@@ -375,14 +514,18 @@ const styleZoneODT = (exporter: unknown, zone: Zone) => {
       { 'style:name': nom, 'style:family': 'paragraph' },
       e('style:paragraph-properties', {
         'fo:text-align': zone === 'date' ? 'start' : 'center',
-        'fo:margin-top': `${cadre ? CADRE.filetApres : s.avant}pt`,
+        'fo:margin-top': `${cadre ? CADRE.filetApres : Math.max(s.avant - hauteurImage, Math.min(s.avant, 16))}pt`,
         'fo:margin-bottom': '0pt',
         ...(zone === 'date' ? { 'fo:margin-left': `${DATE_GAUCHE}pt` } : {}),
+        // La première ligne part de la marge : image, tabulation, date.
+        ...(hauteurImage ? { 'fo:text-indent': `${-DATE_GAUCHE}pt` } : {}),
         ...(cadre
           ? {
               'fo:border': '2.4pt double #161616',
               'style:border-line-width': '0.04cm 0.04cm 0.04cm',
               'fo:padding': '0.6cm',
+              'fo:margin-left': `${retraitCadre.toFixed(2)}pt`,
+              'fo:margin-right': `${retraitCadre.toFixed(2)}pt`,
               'fo:line-height': '150%',
             }
           : {}),
@@ -405,8 +548,31 @@ const styleZoneODT = (exporter: unknown, zone: Zone) => {
   );
 };
 
-/** Filet tricolore ODT : trois traits colorés centrés. */
-const filetODT = (exporter: unknown, avant: number) => {
+/** Image ODT dans le fil du texte (taille en points). */
+const imageODT = (nom: string, png: string, largeur: number, hauteur: number) =>
+  e(
+    'draw:frame',
+    {
+      key: nom,
+      'draw:name': nom,
+      'text:anchor-type': 'as-char',
+      'svg:width': `${Number(largeur.toFixed(2))}pt`,
+      'svg:height': `${Number(hauteur.toFixed(2))}pt`,
+    },
+    e(
+      'draw:image',
+      { xlinkType: 'simple', xlinkShow: 'embed', xlinkActuate: 'onLoad' },
+      e('office:binary-data', {}, png.slice(png.indexOf(',') + 1)),
+    ),
+  );
+
+/** Filet tricolore ODT, centré. */
+const filetODT = async (
+  exporter: unknown,
+  avant: number,
+  largeurFilet: number,
+) => {
+  const filet = await imageFilet(largeurFilet);
   const paragraphe = (exporter as ExporteurODT).registerStyle((nom) =>
     e(
       'style:style',
@@ -419,52 +585,74 @@ const filetODT = (exporter: unknown, avant: number) => {
       e('style:text-properties', { 'fo:font-size': '9pt' }),
     ),
   );
-  const morceaux = [COULEURS.vert, COULEURS.or, COULEURS.rouge].map(
-    (couleur, index) =>
-      e(
-        'text:span',
-        {
-          key: index,
-          'text:style-name': (exporter as ExporteurODT).registerStyle((nom) =>
-            e(
-              'style:style',
-              { 'style:name': nom, 'style:family': 'text' },
-              e('style:text-properties', { 'fo:color': couleur }),
-            ),
-          ),
-        },
-        '━━',
-      ),
+  return e(
+    'text:p',
+    { 'text:style-name': paragraphe },
+    imageODT('FiletPageDeGarde', filet.png, filet.largeur, filet.hauteur),
   );
-  return e('text:p', { 'text:style-name': paragraphe }, ...morceaux);
 };
 
 export const blockMappingGardeTexteODT: DocsExporterODT['mappings']['blockMapping']['gardeTexte'] =
-  (block, exporter) => {
-    const zone = block.props.zone;
-    if (!block.content.length) {
+  async (block, exporter) => {
+    const props = zoneValidee(block.props);
+    const zone = props.zone;
+    const image = await imageDate(props, (url) => exporter.resolveFile(url));
+    if (!block.content.length && !image) {
       return null;
     }
     const texte = e(
       'text:p',
-      { 'text:style-name': styleZoneODT(exporter, zone) },
+      {
+        'text:style-name': styleZoneODT(
+          exporter,
+          zone,
+          image?.hauteur,
+          props.largeurCadre,
+        ),
+      },
+      ...(image
+        ? [
+            imageODT(
+              'ImagePageDeGarde',
+              image.png,
+              image.largeur,
+              image.hauteur,
+            ),
+            // La tabulation n'est pas soulignée comme la date.
+            e(
+              'text:span',
+              {
+                key: 'tabulation',
+                'text:style-name': (
+                  exporter as unknown as ExporteurODT
+                ).registerStyle((nom) =>
+                  e(
+                    'style:style',
+                    { 'style:name': nom, 'style:family': 'text' },
+                    e('style:text-properties', {
+                      'style:text-underline-style': 'none',
+                    }),
+                  ),
+                ),
+              },
+              e('text:tab'),
+            ),
+          ]
+        : []),
       ...exporter.transformInlineContent(block.content),
     );
     return zone === 'cadre'
-      ? [filetODT(exporter, ZONE_STYLE.cadre.avant), texte]
+      ? [
+          await filetODT(exporter, ZONE_STYLE.cadre.avant, props.largeurFilet),
+          texte,
+        ]
       : texte;
   };
 
 export const blockMappingGardeEmblemeODT: DocsExporterODT['mappings']['blockMapping']['gardeEmbleme'] =
   async (block, exporter) => {
-    const image =
-      (await logoPng(
-        block.props.logo,
-        (url) => exporter.resolveFile(url),
-        EMBLEME.largeur * 4,
-      )) ?? (await convertSvgToPng(DRAPEAU_SVG, EMBLEME.largeur * 4));
-    const largeur = EMBLEME.largeur;
-    const hauteur = (largeur * image.height) / image.width;
+    const props = emblemeValide(block.props);
+    const image = await imageEmbleme(props, (url) => exporter.resolveFile(url));
     const paragraphe = odtRegisterParagraphStyleForBlock(
       exporter,
       { textAlignment: 'center' },
@@ -474,26 +662,9 @@ export const blockMappingGardeEmblemeODT: DocsExporterODT['mappings']['blockMapp
       e(
         'text:p',
         { 'text:style-name': paragraphe },
-        e(
-          'draw:frame',
-          {
-            'draw:name': 'EmblemePageDeGarde',
-            'text:anchor-type': 'as-char',
-            'svg:width': `${largeur}pt`,
-            'svg:height': `${Number(hauteur.toFixed(2))}pt`,
-          },
-          e(
-            'draw:image',
-            { xlinkType: 'simple', xlinkShow: 'embed', xlinkActuate: 'onLoad' },
-            e(
-              'office:binary-data',
-              {},
-              image.png.slice(image.png.indexOf(',') + 1),
-            ),
-          ),
-        ),
+        imageODT('EmblemePageDeGarde', image.png, image.largeur, image.hauteur),
       ),
-      filetODT(exporter, EMBLEME.filetAvant),
+      await filetODT(exporter, EMBLEME.filetAvant, props.largeurFilet),
     ];
   };
 

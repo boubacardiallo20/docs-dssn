@@ -25,6 +25,10 @@ const FR: Record<string, string> = {
   'Change the logo': 'Changer le logo',
   'Uploading…': 'Envoi…',
   Flag: 'Drapeau',
+  'Add an image': 'Ajouter une image',
+  'Change the image': 'Changer l’image',
+  'This file is not an image.': 'Ce fichier n’est pas une image.',
+  'Remove the image': 'Retirer l’image',
 };
 
 let ajoute = false;

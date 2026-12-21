@@ -11,11 +11,20 @@ type NouveauBloc = {
   content?: Contenu;
 };
 
+interface BlocEditeur {
+  id: string;
+  type: string;
+  content?: unknown;
+  children?: unknown[];
+}
+
 /** Ce dont le menu a besoin de l'éditeur. */
 interface EditeurMenu {
   getTextCursorPosition: () => {
-    block: { id: string; type: string; content?: unknown };
+    block: BlocEditeur;
   };
+  getParentBlock: (bloc: string) => BlocEditeur | undefined;
+  getNextBlock: (bloc: string) => BlocEditeur | undefined;
   insertBlocks: (
     blocs: NouveauBloc[],
     repere: string,
@@ -67,10 +76,40 @@ export const blocsPageDeGardeMinistere = (): NouveauBloc[] => [
   { type: 'paragraph' },
 ];
 
-const estVide = (bloc: { type: string; content?: unknown }) =>
+const DE_LA_GARDE = [TYPE_ZONE, TYPE_EMBLEME];
+
+const estVide = (bloc: BlocEditeur) =>
   bloc.type === 'paragraph' &&
+  !bloc.children?.length &&
   Array.isArray(bloc.content) &&
   bloc.content.length === 0;
+
+/**
+ * Où insérer la page de garde : au premier niveau du document (un saut de page
+ * ne va ni dans une colonne ni sous un autre bloc), et après la page de garde
+ * entière si le curseur est dans l'une de ses zones.
+ */
+const repere = (editeur: EditeurMenu) => {
+  const depart = editeur.getTextCursorPosition().block;
+  let courant = depart;
+  for (
+    let parent = editeur.getParentBlock(courant.id);
+    parent;
+    parent = editeur.getParentBlock(courant.id)
+  ) {
+    courant = parent;
+  }
+  if (DE_LA_GARDE.includes(courant.type)) {
+    for (
+      let suivant = editeur.getNextBlock(courant.id);
+      suivant && DE_LA_GARDE.includes(suivant.type);
+      suivant = editeur.getNextBlock(courant.id)
+    ) {
+      courant = suivant;
+    }
+  }
+  return { courant, vide: courant === depart && estVide(courant) };
+};
 
 /**
  * Entrée du groupe « Modèles officiels » du menu « / » : la page de garde
@@ -101,8 +140,7 @@ export const getPageDeGardeSlashMenuItems = (
       group: groupe,
       icon: <IconePage />,
       onItemClick: () => {
-        const courant = editeur.getTextCursorPosition().block;
-        const vide = estVide(courant);
+        const { courant, vide } = repere(editeur);
         // La page de garde commence une page : un saut de page la précède
         // si elle n'est pas en tête du document.
         const enTete = vide && editeur.document[0]?.id === courant.id;

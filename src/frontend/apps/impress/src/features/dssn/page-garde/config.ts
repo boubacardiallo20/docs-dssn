@@ -15,6 +15,8 @@
  * déclare les mêmes types et propriétés : les garder identiques.
  */
 
+import { isSafeUrl } from '@/utils/url';
+
 export const TYPE_ZONE = 'gardeTexte';
 export const TYPE_EMBLEME = 'gardeEmbleme';
 export const TYPE_TITRE_DOCUMENT = 'titreDocument';
@@ -31,11 +33,23 @@ export type Zone = (typeof ZONES)[number];
 
 export const proprietesZone = {
   zone: { default: 'cadre' as Zone, values: ZONES },
+  /** Zone « date » : image facultative à gauche de la date ; vide = aucune. */
+  image: { default: '' as string },
+  /** Largeur choisie pour l'image, en points ; 0 = taille automatique. */
+  largeurImage: { default: 0 as number },
+  /** Zone « cadre » : largeur du cadre, en points ; 0 = automatique. */
+  largeurCadre: { default: 0 as number },
+  /** Zone « cadre » : largeur du filet tricolore, en points ; 0 = automatique. */
+  largeurFilet: { default: 0 as number },
 };
 
 export const proprietesEmbleme = {
   /** Adresse d'un logo téléversé ; vide = drapeau du Sénégal. */
   logo: { default: '' as string },
+  /** Largeur choisie (drapeau ou logo), en points ; 0 = automatique. */
+  largeurLogo: { default: 0 as number },
+  /** Largeur du filet tricolore, en points ; 0 = automatique. */
+  largeurFilet: { default: 0 as number },
 };
 
 /**
@@ -44,6 +58,8 @@ export const proprietesEmbleme = {
  * L'éditeur affiche 1 pt = 4/3 px ; l'export PDF les reprend tels quels.
  */
 export const PAGE = { largeur: 595, hauteur: 842, marge: 48 };
+/** Largeur entre les marges : 100 % de la largeur du texte dans l'éditeur. */
+export const LARGEUR_UTILE = PAGE.largeur - 2 * PAGE.marge;
 export const ZONE_STYLE: Record<
   Zone,
   {
@@ -66,12 +82,77 @@ export const EMBLEME = {
   avant: 16,
   largeur: 81,
   hauteur: 54,
+  largeurMin: 36,
+  largeurMax: 300,
+  hauteurMax: 90,
   filetAvant: 30,
 };
-export const FILET = { largeur: 64, epaisseur: 3 };
-export const CADRE = { largeur: 484, filetApres: 24 };
+/** Filet tricolore : seule sa largeur se règle, jusqu'à celle du cadre. */
+export const FILET = {
+  largeur: 64,
+  epaisseur: 3,
+  hauteur: Infinity,
+  largeurMin: 24,
+  largeurMax: 484,
+  hauteurMax: Infinity,
+};
+/** Cadre du titre : sa largeur se règle, sa hauteur suit le texte. */
+export const CADRE = {
+  largeur: 484,
+  filetApres: 24,
+  hauteur: Infinity,
+  largeurMin: 160,
+  largeurMax: 484,
+  hauteurMax: Infinity,
+};
 /** La date commence à 389 pt du bord gauche de la page (341 pt de la marge). */
 export const DATE_GAUCHE = 389 - PAGE.marge;
+/**
+ * Image à gauche de la date, en points : boîte de la taille automatique, et
+ * limites quand on la redimensionne (elle reste avant la date, et la page de
+ * garde sur une page). `blanc` : hauteur libre au-dessus du bas de la date.
+ */
+export const IMAGE_DATE = {
+  largeur: 240,
+  hauteur: 150,
+  largeurMin: 36,
+  largeurMax: 325,
+  hauteurMax: 200,
+  blanc: 180,
+};
+
+interface LimitesImage {
+  largeur: number;
+  hauteur: number;
+  largeurMin: number;
+  largeurMax: number;
+  hauteurMax: number;
+}
+
+/**
+ * Taille d'une image en points, proportions gardées (éditeur et exports) :
+ * `choisie` est la largeur donnée par les poignées, 0 = taille automatique.
+ */
+export const tailleImage = (
+  limites: LimitesImage,
+  largeur: number,
+  hauteur: number,
+  choisie = 0,
+) => {
+  // Un SVG sans dimensions, une image illisible : la boîte automatique.
+  if (!(largeur > 0) || !(hauteur > 0)) {
+    return { largeur: limites.largeur, hauteur: limites.hauteur };
+  }
+  const echelle =
+    choisie > 0
+      ? Math.min(
+          Math.max(choisie, limites.largeurMin) / largeur,
+          limites.largeurMax / largeur,
+          limites.hauteurMax / hauteur,
+        )
+      : Math.min(limites.largeur / largeur, limites.hauteur / hauteur);
+  return { largeur: largeur * echelle, hauteur: hauteur * echelle };
+};
 export const BANDE = { hauteur: 5 };
 
 /** Couleurs du DSSN (dssn-senegal.css : --sen-green-sun, gold, red). */
@@ -98,3 +179,43 @@ export const ETOILE: [number, number][] = [
   [32.56, 26.84],
   [41.92, 26.84],
 ];
+
+// --- Valeurs lues dans le document --------------------------------------------
+
+/*
+ * Un document partagé peut contenir des valeurs que cet éditeur n'a pas écrites
+ * (ancienne version, import, API, collage). Elles sont vérifiées ici, une fois
+ * pour l'affichage et les exports : une valeur invalide redevient automatique.
+ */
+
+/** Largeur choisie, dans ses limites ; 0 (automatique) si elle est invalide. */
+export const largeurValide = (
+  { largeurMin, largeurMax }: { largeurMin: number; largeurMax: number },
+  valeur: unknown,
+) =>
+  typeof valeur === 'number' && Number.isFinite(valeur) && valeur > 0
+    ? Math.min(Math.max(valeur, largeurMin), largeurMax)
+    : 0;
+
+/** Adresse d'image acceptée par Docs (http, https), sinon aucune. */
+export const imageValide = (url: unknown) =>
+  typeof url === 'string' && url && isSafeUrl(url) ? url : '';
+
+type Brut<T> = { [cle in keyof T]?: unknown };
+
+export const zoneValidee = (props: Brut<typeof proprietesZone>) => ({
+  // Zone inconnue : la mise en forme la plus neutre, le texte est gardé.
+  zone: ZONES.includes(props.zone as Zone)
+    ? (props.zone as Zone)
+    : ('direction' as const),
+  image: props.zone === 'date' ? imageValide(props.image) : '',
+  largeurImage: largeurValide(IMAGE_DATE, props.largeurImage),
+  largeurCadre: largeurValide(CADRE, props.largeurCadre),
+  largeurFilet: largeurValide(FILET, props.largeurFilet),
+});
+
+export const emblemeValide = (props: Brut<typeof proprietesEmbleme>) => ({
+  logo: imageValide(props.logo),
+  largeurLogo: largeurValide(EMBLEME, props.largeurLogo),
+  largeurFilet: largeurValide(FILET, props.largeurFilet),
+});

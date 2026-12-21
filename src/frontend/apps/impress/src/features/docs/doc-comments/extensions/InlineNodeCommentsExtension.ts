@@ -30,6 +30,7 @@ export const COMMENT_MARKS_PROP = 'commentMarks';
 export const COMMENTABLE_INLINE_NODES = [
   'interlinkingLinkInline',
   'userMentionInline',
+  'titreDocument', // DSSN : page de garde
 ];
 
 const InlineNodeCommentsAttribute = Extension.create({

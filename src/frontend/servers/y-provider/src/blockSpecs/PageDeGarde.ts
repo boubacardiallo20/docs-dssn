@@ -17,6 +17,10 @@ export const GardeTexteBlock = createBlockSpec(
     type: 'gardeTexte' as const,
     propSchema: {
       zone: { default: 'cadre', values: ZONES },
+      image: { default: '' },
+      largeurImage: { default: 0 },
+      largeurCadre: { default: 0 },
+      largeurFilet: { default: 0 },
     },
     content: 'inline' as const,
   },
@@ -40,7 +44,11 @@ export const GardeTexteBlock = createBlockSpec(
 export const GardeEmblemeBlock = createBlockSpec(
   {
     type: 'gardeEmbleme' as const,
-    propSchema: { logo: { default: '' } },
+    propSchema: {
+      logo: { default: '' },
+      largeurLogo: { default: 0 },
+      largeurFilet: { default: 0 },
+    },
     content: 'none' as const,
   },
   {
