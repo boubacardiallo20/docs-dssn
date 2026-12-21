@@ -1,0 +1,16 @@
+/* Icônes de documents (Docs.svg, Subdocs.svg) : leurs bleus et violets sont
+   écrits dans les dessins, le thème « dssn » les remplace par ses verts. */
+.cunningham-theme--dssn svg[viewBox='0 0 40 40'] [fill='#3677cc' i],
+.cunningham-theme--dssn svg[viewBox='0 0 40 40'] [fill='#6a6af4' i] {
+  fill: var(--c--globals--colors--brand-500);
+}
+
+.cunningham-theme--dssn svg[viewBox='0 0 40 40'] [stroke='#3677cc' i] {
+  stroke: var(--c--globals--colors--brand-500);
+}
+
+/* Sous-documents dans l'arborescence : couleur donnée par Docs à l'icône. */
+.cunningham-theme--dssn
+  svg[viewBox='0 0 16 16'][color*='content--semantic--info--tertiary'] {
+  color: var(--c--globals--colors--brand-500);
+}

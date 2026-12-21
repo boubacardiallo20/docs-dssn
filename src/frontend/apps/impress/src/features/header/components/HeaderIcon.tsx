@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { css } from 'styled-components';
 
 import { Box } from '@/components/Box';
+import { useImageDSSN } from '@/features/dssn/theme/images'; // DSSN
 
 import { useHideOnScroll } from '../hooks/useHideOnScroll';
 
@@ -23,6 +24,7 @@ setWasmUrl(DOTLOTTIE_WASM_URL);
 
 export const HeaderIcon = () => {
   const isVisible = useHideOnScroll();
+  const icone = useImageDSSN('iconeAnimee', '/assets/Docs-lottie.json'); // DSSN
   const [dotLottie, setDotLottie] = useState<DotLottie | null>(null);
 
   useEffect(() => {
@@ -49,7 +51,7 @@ export const HeaderIcon = () => {
       `}
     >
       <DotLottieReact
-        src="/assets/Docs-lottie.json"
+        src={icone}
         autoplay={false}
         loop={false}
         dotLottieRefCallback={setDotLottie}

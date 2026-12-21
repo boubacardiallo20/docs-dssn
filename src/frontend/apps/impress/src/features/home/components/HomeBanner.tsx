@@ -7,6 +7,7 @@ import { Box, Icon, Text } from '@/components';
 import { useConfig } from '@/core';
 import { useCunninghamTheme } from '@/cunningham';
 import { ProConnectButton, gotoLogin } from '@/features/auth';
+import { useImageDSSN } from '@/features/dssn/theme/images'; // DSSN
 import { useResponsiveStore } from '@/stores';
 
 import banner from '../assets/banner.jpg';
@@ -18,6 +19,7 @@ export default function HomeBanner() {
   const { spacingsTokens } = useCunninghamTheme();
   const { isMobile, isSmallMobile } = useResponsiveStore();
   const { data: config } = useConfig();
+  const image = useImageDSSN('accueil', banner); // DSSN
   const withProConnect = config?.theme_customization?.home?.['with-proconnect'];
   const icon = config?.theme_customization?.home?.['icon-banner'];
 
@@ -101,7 +103,7 @@ export default function HomeBanner() {
         </Box>
         {!isMobile && (
           <Image
-            src={banner}
+            src={image}
             alt={t('Banner image', {
               description: 'Alt text of the home page banner',
             })}

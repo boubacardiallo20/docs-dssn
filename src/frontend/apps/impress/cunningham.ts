@@ -4,6 +4,12 @@ import {
   whiteLabelGlobals,
 } from '@gouvfr-lasuite/ui-components';
 
+// DSSN
+import {
+  contextuelsDSSN,
+  couleursDSSN,
+} from './src/features/dssn/theme/couleurs';
+
 const themeWhiteLabelLight = getUIKitThemesFromGlobals(whiteLabelGlobals, {
   prefix: 'default',
   variants: ['light'],
@@ -51,10 +57,31 @@ const themesDSFR = {
   dsfr: themesDSFRLight['dsfr-light'],
 };
 
+// DSSN : le thème par défaut de Docs, avec les couleurs du Sénégal
+const themesDSSN = {
+  dssn: getUIKitThemesFromGlobals(whiteLabelGlobals, {
+    prefix: 'dssn',
+    variants: ['light'],
+    overrides: {
+      globals: {
+        font: {
+          families: {
+            base: 'Inter Variable, Roboto Flex Variable, sans-serif',
+            accent: 'Inter Variable, Roboto Flex Variable, sans-serif',
+          },
+        },
+        colors: couleursDSSN,
+      },
+      contextuals: contextuelsDSSN,
+    },
+  })['dssn-light'],
+};
+
 const docsTokens = {
   themes: {
     ...themeDefault,
     ...themesDSFR,
+    ...themesDSSN, // DSSN
   },
 };
 
