@@ -99,8 +99,7 @@ const Sommaire = ({ editeur }: { editeur: Editeur }) => {
   // En présentation, chaque diapositive a son propre éditeur, sans les titres
   // du document : on prend ceux de l'éditeur principal.
   const principal = useEditorStore((s) => s.editor);
-  const titres =
-    propres.length || !principal ? propres : titresDe(principal.document);
+  const titres = propres.length ? propres : titresDe(principal?.document ?? []);
 
   // L'éditeur sélectionne le bloc dès l'appui et recadre la page : le clic
   // tomberait à côté du lien. Écouteur natif, pour passer avant l'éditeur.

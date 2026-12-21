@@ -54,6 +54,24 @@ describe('sommaire : titres du document', () => {
     ]);
   });
 
+  it('garde le nom des personnes et le libellé des renvois', () => {
+    const bloc = (content: any[]) => [{ ...titre(1, ''), content }];
+    const texte = (content: any[]) => titresDe(bloc(content))[0]?.texte;
+    const personne = {
+      type: 'userMentionInline',
+      props: { userId: 'u', fullName: 'Awa Ndiaye' },
+    };
+    const renvoi = {
+      type: 'interlinkingLinkInline',
+      props: { docId: 'd', label: 'Annexe' },
+    };
+    expect(texte([{ type: 'text', text: 'Avis de ' }, personne])).toBe(
+      'Avis de Awa Ndiaye',
+    );
+    expect(texte([renvoi])).toBe('Annexe');
+    expect(texte([{ type: 'userMentionInline' }])).toBeUndefined();
+  });
+
   it('ignore les blocs abîmés', () => {
     expect(
       titresDe([null, 'x', {}, { type: 'heading' }, titre('abc', 'A')]),
@@ -79,6 +97,21 @@ describe('sommaire : exports', () => {
     expect(preparerSommaire(blocs)).toEqual([blocs[2]]);
     // Le document d'origine n'est pas modifié.
     expect(blocs).toHaveLength(3);
+  });
+
+  it('garde le saut de page si le sommaire vide n’est pas seul', () => {
+    const p = { type: 'paragraph', content: 'x' };
+    expect(preparerSommaire([p, ...page, p])).toEqual([p, page[1], p]);
+    expect(preparerSommaire([p, page[1], ...page, p])).toEqual([p, page[1], p]);
+  });
+
+  it('change les titres blancs en paragraphes, seulement avec un sommaire', () => {
+    const blocs = [titre(1, '  '), titre(1, 'A')];
+    expect(preparerSommaire(blocs)).toEqual(blocs);
+    expect(preparerSommaire([...page, ...blocs])[2]).toMatchObject({
+      type: 'paragraph',
+      content: [],
+    });
   });
 
   it('écrit la table des matières de Typst', async () => {

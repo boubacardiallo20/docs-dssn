@@ -10,7 +10,13 @@ import { useTranslation } from 'react-i18next';
 
 import { DocsBlockNoteEditor } from '@/docs/doc-editor/types';
 import { Doc } from '@/docs/doc-management/types';
-import { preparerSommaire } from '@/features/dssn/sommaire/titres'; // DSSN : sommaire
+// DSSN : sommaire et numérotation des pages
+import {
+  numeroterODT,
+  optionsPDF,
+  sectionWord,
+} from '@/features/dssn/numerotation/export';
+import { preparerExport } from '@/features/dssn/numerotation/preparer';
 import { fallbackLng } from '@/i18n/config';
 
 import { exportCorsResolveFileUrl } from '../api/exportResolveFileUrl';
@@ -37,9 +43,10 @@ export const useExportXL = (doc: Doc, editor?: DocsBlockNoteEditor) => {
       return;
     }
 
-    const exportDocument = preparerSommaire(
-      await expandDocChildrenBlocks(editor.document, doc.id, queryClient),
-    ); // DSSN : sommaire
+    const exportDocument = await preparerExport(
+      format,
+      expandDocChildrenBlocks(editor.document, doc.id, queryClient),
+    ); // DSSN : sommaire, numérotation
     const interlinkTitles = await resolveInterlinkTitles(
       exportDocument,
       queryClient,
@@ -67,6 +74,7 @@ export const useExportXL = (doc: Doc, editor?: DocsBlockNoteEditor) => {
       const result = await exporter.toPDF(exportDocument, {
         title: documentTitle,
         lang: (i18next.language || fallbackLng).split('-')[0],
+        ...optionsPDF(exportDocument), // DSSN
       });
 
       if (result.error) {
@@ -89,7 +97,7 @@ export const useExportXL = (doc: Doc, editor?: DocsBlockNoteEditor) => {
 
       blobExport = await exporter.toBlob(exportDocument, {
         documentOptions: { title: documentTitle },
-        sectionOptions: {},
+        sectionOptions: sectionWord(exportDocument), // DSSN
       });
     } else if (format === 'odt') {
       const exporter = new ODTExporter(
@@ -100,7 +108,10 @@ export const useExportXL = (doc: Doc, editor?: DocsBlockNoteEditor) => {
         },
       );
 
-      blobExport = await exporter.toODTDocument(exportDocument);
+      blobExport = await numeroterODT(
+        await exporter.toODTDocument(exportDocument),
+        exportDocument,
+      ); // DSSN
     }
 
     return blobExport;

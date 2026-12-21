@@ -18,6 +18,7 @@ import { Box, ButtonCloseModal, Text } from '@/components';
 import { useMediaUrl } from '@/core';
 import { useEditorStore } from '@/docs/doc-editor/stores/useEditorStore';
 import { type Doc, useTrans } from '@/docs/doc-management';
+import { CaseNumerotation } from '@/features/dssn/numerotation/CaseNumerotation'; // DSSN
 import { fallbackLng } from '@/i18n/config';
 
 import ModulesExport from '../hooks/';
@@ -328,6 +329,12 @@ export const ModalExport = ({ onClose, doc }: ModalExportProps) => {
             onChange={(options) => setFormat(options.target.value as string)}
           />
         </Box>
+        {/* DSSN : numérotation des pages */}
+        <CaseNumerotation
+          editeur={editor}
+          format={format}
+          bloquee={isExporting}
+        />
 
         {isExporting && (
           <Box

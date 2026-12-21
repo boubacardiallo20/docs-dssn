@@ -6,6 +6,8 @@
  */
 import { i18n as I18n } from 'i18next';
 
+import { ajouterTraductions } from '../traductions';
+
 const FR: Record<string, string> = {
   'Voice dictation': 'Dictée vocale',
   'Dictate with the microphone, as is or translated':
@@ -70,13 +72,6 @@ const FR: Record<string, string> = {
   Italian: 'Italien',
 };
 
-let ajoutees = false;
-
-/** Ajoute les traductions une fois ; celles déjà définies sont gardées. */
-export const ajouterTraductionsDictee = (i18n: I18n) => {
-  if (ajoutees || !i18n.addResourceBundle) {
-    return;
-  }
-  ajoutees = true;
-  i18n.addResourceBundle('fr', 'translation', FR, true, false);
-};
+/** Ajoute les traductions manquantes ; celles déjà définies sont gardées. */
+export const ajouterTraductionsDictee = (i18n: I18n) =>
+  ajouterTraductions(i18n, { fr: FR });

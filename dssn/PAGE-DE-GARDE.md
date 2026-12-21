@@ -83,7 +83,7 @@ Points techniques :
 | `…/page-garde/styles.ts` | rendu dans l'éditeur (mêmes proportions que le PDF) |
 | `…/page-garde/menu.tsx` | entrées du menu « / » et blocs du modèle |
 | `…/page-garde/export.ts` | correspondances PDF, Word et ODT |
-| `…/page-garde/i18n.ts` | traductions françaises |
+| `…/page-garde/i18n.ts` | traductions (français, allemand, néerlandais, espagnol) |
 | `…/page-garde/__tests__/export.test.ts` | 15 tests vitest (modèle, Typst) |
 | `…/page-garde/__tests__/robustesse.test.ts` | 53 tests vitest (valeurs invalides, clavier, collage, Markdown) |
 | `src/frontend/servers/y-provider/src/blockSpecs/PageDeGarde.ts` | copie du schéma pour le serveur de collaboration (mêmes types et propriétés) |
@@ -156,14 +156,57 @@ document : il est recalculé à l'affichage.
 ![Sommaire dans l'éditeur, puis en PDF, Word et ODT](images/garde-6-sommaire.png)
 
 Sans aucun titre, le sommaire et le saut de page qui le suit sont omis des
-exports PDF, Word et ODT : pas de page blanche. Dans l'éditeur, une indication
-rappelle son rôle.
+exports PDF, Word et ODT : pas de page blanche. Le saut est gardé si le sommaire
+suivait la page de garde ou un texte sur la même page. Dans l'éditeur, une
+indication rappelle son rôle.
+
+- Le nom des personnes mentionnées et le libellé des renvois font partie du
+  titre ; un renvoi sans libellé n'est repris qu'en PDF.
+- Un titre vide est exporté en paragraphe vide si le document a un sommaire :
+  pas de ligne blanche, et le PDF reste déclaré accessible (PDF/UA).
 
 Fichiers : `src/frontend/apps/impress/src/features/dssn/sommaire/` (`titres.ts`,
-`bloc.tsx`, `menu.tsx`, `export.ts`, 9 tests), schéma serveur dans
+`bloc.tsx`, `menu.tsx`, `export.ts`, 12 tests), schéma serveur dans
 `PageDeGarde.ts` de y-provider.
 
-## 7. Suites possibles
+## 7. Numérotation des pages (21/12/2026)
+
+Case « Numéroter les pages » dans la fenêtre d'export (PDF, Word, ODT), cochée
+d'avance si le document commence par une page de garde. Résultat : « 2 / 12 »
+centré en bas de page.
+
+- La page de garde n'est ni numérotée ni comptée : la page suivante porte le
+  numéro 1, et le sommaire donne les mêmes numéros.
+- La page de garde doit être en tête du document et suivie d'un saut de page ;
+  sinon, toutes les pages sont numérotées à partir de 1.
+- Case décochée : l'export est celui de Docs, sans pied de page.
+- Le choix est fixé au clic sur « Télécharger » : fermer la fenêtre pendant
+  l'export n'y change rien.
+- Une page de garde entièrement vide ne compte pas.
+- ODT illisible ou de forme inattendue : le fichier reste intact, sans numéros ;
+  si seule la page de garde n'est pas repérable, toutes les pages sont numérotées.
+
+| Format | Moyen |
+|---|---|
+| PDF | pied de page et compteur de Typst |
+| Word | page de garde dans sa propre section, sans pied ; champs PAGE et SECTIONPAGES (NUMPAGES sans page de garde) |
+| ODT | modèle de page « Couverture » sans pied, puis « Standard » numéroté |
+
+Limite : LibreOffice 7.3 n'affiche pas SECTIONPAGES ; un fichier **Word** avec
+page de garde ouvert dans LibreOffice montre « 2 / » sans le total. L'export ODT
+n'a pas ce défaut. Non vérifié avec Microsoft Word.
+
+Vérifié sur de vrais exports : 65 à 97 pages, colonnes, arabe, emoji, code Typst
+dans un titre, bloc imbriqué sous la page de garde. Deux défauts viennent de
+Docs, avec ou sans ces ajouts : l'arabe en carrés dans le PDF (police absente) et
+la perte de PDF/UA quand un niveau de titre est sauté (titre 1 puis titre 3).
+
+Fichiers : `src/frontend/apps/impress/src/features/dssn/numerotation/`
+(`preparer.ts`, `export.ts`, `CaseNumerotation.tsx`, 14 tests).
+
+![Fenêtre d'export et pages numérotées](images/garde-7-numerotation.png)
+
+## 8. Suites possibles
 
 - « Nouveau document officiel » dans le bouton « Nouveau » ;
 - autres modèles : note de service, procès-verbal, rapport avec sommaire ;

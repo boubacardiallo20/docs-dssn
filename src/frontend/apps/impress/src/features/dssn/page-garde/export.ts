@@ -37,6 +37,7 @@ import {
   odtRegisterParagraphStyleForBlock,
 } from '@/docs/doc-export/utils';
 
+import { avecDebutPDF, avecFinWord } from '../numerotation/export';
 import {
   avecSignet,
   blockMappingSommaireDocx,
@@ -695,16 +696,16 @@ const blockMappingTitreODT: DocsExporterODT['mappings']['blockMapping']['heading
 
 export const exportPageDeGardePDF = {
   blocs: {
-    gardeTexte: blockMappingGardeTextePDF,
-    gardeEmbleme: blockMappingGardeEmblemePDF,
+    gardeTexte: avecDebutPDF(blockMappingGardeTextePDF),
+    gardeEmbleme: avecDebutPDF(blockMappingGardeEmblemePDF),
     sommaire: blockMappingSommairePDF,
   },
   inlines: { titreDocument: inlineMappingTitreDocumentPDF },
 };
 export const exportPageDeGardeDocx = {
   blocs: {
-    gardeTexte: blockMappingGardeTexteDocx,
-    gardeEmbleme: blockMappingGardeEmblemeDocx,
+    gardeTexte: avecFinWord(blockMappingGardeTexteDocx),
+    gardeEmbleme: avecFinWord(blockMappingGardeEmblemeDocx),
     sommaire: blockMappingSommaireDocx,
   },
   inlines: { titreDocument: inlineMappingTitreDocumentDocx },

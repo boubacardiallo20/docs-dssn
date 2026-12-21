@@ -24,9 +24,13 @@ interface Bloc {
 
 const estObjet = (valeur: unknown): valeur is Record<string, unknown> =>
   typeof valeur === 'object' && valeur !== null;
+const chaine = (valeur: unknown) => (typeof valeur === 'string' ? valeur : '');
 
-/** Texte brut d'un contenu en ligne (liens et titre du document compris). */
-const texteDe = (contenu: unknown): string =>
+/**
+ * Texte brut d'un contenu en ligne : liens, titre du document, nom des
+ * personnes mentionnées et libellé des renvois compris.
+ */
+export const texteDe = (contenu: unknown): string =>
   Array.isArray(contenu)
     ? contenu
         .map((element: unknown) => {
@@ -36,9 +40,14 @@ const texteDe = (contenu: unknown): string =>
           if (element.type === 'titreDocument') {
             return titreDuDocument();
           }
-          return typeof element.text === 'string'
-            ? element.text
-            : texteDe(element.content);
+          const props = estObjet(element.props) ? element.props : {};
+          if (element.type === 'userMentionInline') {
+            return props.userId ? chaine(props.fullName) : '';
+          }
+          if (element.type === 'interlinkingLinkInline') {
+            return props.docId && !props.disabled ? chaine(props.label) : '';
+          }
+          return chaine(element.text) || texteDe(element.content);
         })
         .join('')
     : '';
@@ -77,14 +86,38 @@ export const emboiter = (titres: Titre[]): Entree[] => {
   return racine;
 };
 
+const estSaut = (bloc: unknown) => estObjet(bloc) && bloc.type === 'pageBreak';
+
+const contientSommaire = (blocs: readonly unknown[]): boolean =>
+  blocs
+    .filter(estObjet)
+    .some(
+      ({ type, children }) =>
+        type === TYPE_SOMMAIRE ||
+        (Array.isArray(children) && contientSommaire(children)),
+    );
+
+/** Titre vide, ou où il n'y a que des espaces. */
+const estTitreBlanc = ({ type, content }: Record<string, unknown>) =>
+  type === 'heading' &&
+  Array.isArray(content) &&
+  content.every((element) => estObjet(element) && element.type === 'text') &&
+  !texteDe(content).trim();
+
 /**
  * Prépare le document pour les exports PDF, Word et ODT : chaque sommaire
  * reçoit les titres du document (un bloc ne voit pas les autres pendant
  * l'export). Sans aucun titre, il est retiré avec le saut de page qui le suit,
- * pour ne pas laisser de page blanche.
+ * pour ne pas laisser de page blanche ; ce saut est gardé si le sommaire
+ * suivait un texte ou la page de garde sur la même page. Un titre vide
+ * ou fait d'espaces devient un paragraphe vide : il aurait une ligne blanche
+ * dans la table des matières, et le PDF ne serait plus déclaré accessible.
  */
 export const preparerSommaire = <T>(blocs: T[]): T[] => {
   const titres = titresDe(blocs);
+  if (!contientSommaire(blocs)) {
+    return [...blocs];
+  }
   const parcourir = (liste: unknown[]): unknown[] => {
     const resultat: unknown[] = [];
     for (let i = 0; i < liste.length; i++) {
@@ -98,16 +131,22 @@ export const preparerSommaire = <T>(blocs: T[]): T[] => {
             props: { ...(estObjet(bloc.props) ? bloc.props : {}), titres },
           });
         } else {
-          const suivant = liste[i + 1];
-          if (estObjet(suivant) && suivant.type === 'pageBreak') {
+          const precedent = resultat[resultat.length - 1];
+          if (
+            estSaut(liste[i + 1]) &&
+            (!resultat.length || estSaut(precedent))
+          ) {
             i++;
           }
         }
       } else {
+        const copie = estTitreBlanc(bloc)
+          ? { ...bloc, type: 'paragraph', content: [] }
+          : bloc;
         resultat.push(
           Array.isArray(bloc.children) && bloc.children.length
-            ? { ...bloc, children: parcourir(bloc.children) }
-            : bloc,
+            ? { ...copie, children: parcourir(bloc.children) }
+            : copie,
         );
       }
     }
