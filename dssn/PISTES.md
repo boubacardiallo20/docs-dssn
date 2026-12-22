@@ -202,6 +202,9 @@ signature**.
 | Horizon | Chantier | Fichiers d'origine touchés | Statut |
 |---|---|---|---|
 | Court terme | Thème DSSN (JSON de personnalisation + CSS) | aucun | 🔲 |
+| Court terme | Volumes nommés pour `postgresql`, `kc_postgresql` et `redis` (aujourd'hui anonymes : un `docker compose down` les perd) | `compose.yml` | 🔲 |
+| Court terme | Limiter `celery-dev` à 2 processus (`--concurrency 2`) : 20 aujourd'hui, 2 Go de mémoire | `compose.yml` | 🔲 |
+| Moyen terme | Purge des documents sortis de la corbeille (base, yhub, MinIO) | à proposer au projet officiel | 🔲 |
 | Court terme | Police arabe dans l'export PDF | `doc-export/exporterPDF.ts` → à proposer au projet officiel | 🔲 |
 | Court terme | Sens droite-à-gauche dans les exports DOCX (problème confirmé) et ODT | `doc-export/` → à proposer au projet officiel | 🔲 |
 | Court terme | Wolof dans le menu « Traduire » | aucun | ✔️ |

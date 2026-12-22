@@ -43,6 +43,9 @@ rien d'autre que de `@/features/dssn/dictee`, `@/features/dssn/page-garde`, `@/f
 | `dssn/bin/maj-upstream.sh` | fusion d'une nouvelle version officielle |
 | `dssn/bin/modifs-upstream.sh` | liste des fichiers d'origine modifiés |
 | `dssn/bin/tests-dssn.sh` | tests des ajouts DSSN (lancé par `maj-upstream.sh` après chaque fusion) |
+| `dssn/bin/tests-backend.sh`, `tests-backend-attendus.txt` | toute la suite backend avec nos réglages ; ne signale que les échecs inattendus (10 attendus : langues DSSN) ; écarte le test qui écrit dans le yhub en marche |
+| `dssn/bin/api.sh` | appels à l'API avec un compte de test (session, jeton CSRF, envoi de fichiers typés) |
+| `dssn/apprendre/` | guide « Maîtriser Docs étape par étape », 16 chapitres |
 
 ## Fichiers ajoutés ailleurs (nouveaux, jamais en conflit)
 
@@ -53,7 +56,7 @@ rien d'autre que de `@/features/dssn/dictee`, `@/features/dssn/page-garde`, `@/f
 | `src/backend/dssn_docs/admin.py`, `reglages.py`, `templates/` | page admin « Paramètres de Docs › Réglages de l'instance » (lecture seule, secrets masqués) |
 | `src/backend/dssn_docs/migrations/0001_initial.py` | modèle non géré `Reglage` : aucune table, seulement la permission `view_reglage` |
 | `src/backend/dssn_docs/langues.py` | langues du menu « Traduire » de l'IA : 14 langues de Django conservées + wolof ajouté ; 85 retirées, gardées en commentaire |
-| `src/backend/dssn_docs/urls.py` | URL d'origine (`impress.urls`) + routes `api/v1.0/dssn/…` ; activé par `ROOT_URLCONF` dans `dssn_docs/settings.py` |
+| `src/backend/dssn_docs/urls.py` | routes `api/v1.0/dssn/…` + URL d'origine (`impress.urls`), relues à chaque accès (et non copiées à l'import) pour suivre le rechargement fait par les tests officiels ; activé par `ROOT_URLCONF` dans `dssn_docs/settings.py` |
 | `src/backend/dssn_docs/dictee.py`, `views.py`, `serializers.py`, `throttling.py` | dictée vocale : contrôle de l'audio (sérialiseur DRF), quotas en minutes d'audio, débit par agent (`UserRateThrottle`), transcription (voir `dssn/DICTEE.md`) |
 | `src/backend/dssn_docs/tests/` | 99 tests (dont 60 pour la dictée), `conftest.py` |
 | `src/frontend/apps/impress/src/features/dssn/dictee/` | enregistreur de dictée : découpage aux pauses (`decoupeur.ts`, 19 tests vitest dans `__tests__/`), micro, bloc + panneau repris des composants de Docs/BlockNote, placement, traductions (`i18n.ts`), menu « / » |
@@ -101,3 +104,5 @@ Dictée vocale (éteinte par défaut) : `DSSN_DICTEE_ENABLED=True`, avec
 | 2026-12-21 | numérotation des pages dans les exports PDF, Word et ODT |
 | 2026-12-21 | thème de couleurs `dssn` (vert Sénégal), activé par `FRONTEND_THEME` |
 | 2026-12-21 | icône de Docs, icônes de documents et illustration de l'accueil en vert |
+| 2026-12-22 | guide `dssn/apprendre/` (16 chapitres) ; scripts `api.sh` et `tests-backend.sh` |
+| 2026-12-22 | `dssn_docs/urls.py` : URL d'origine relues à chaque accès (49 tests officiels de l'API externe échouaient) |

@@ -46,8 +46,14 @@ bash dssn/bin/maj-upstream.sh          # ou : bash dssn/bin/maj-upstream.sh v6.3
 # Tester les ajouts DSSN (fait aussi automatiquement après chaque mise à jour)
 bash dssn/bin/tests-dssn.sh
 
+# Tester tout le backend (officiel + DSSN), en ne signalant que les échecs inattendus
+bash dssn/bin/tests-backend.sh          # 4 min ; ne pas ajouter d'images dans Docs pendant ce temps
+
+# Appeler l'API comme le navigateur, avec un compte de test (webkit, chromium, firefox)
+bash dssn/bin/api.sh connexion webkit && bash dssn/bin/api.sh get /users/me/
+
 # Envoyer nos commits sur GitHub (après chaque commit ou série de commits)
-git push origin dssn
+git push origin refs/heads/dssn:refs/heads/dssn
 
 # Voir l'historique de nos seules modifications
 git log --oneline v6.2.0..dssn
@@ -58,6 +64,7 @@ Format des commits, comme le projet d'origine (gitmoji) avec la portée `dssn` :
 
 ## Contenu
 
+- [apprendre/](apprendre/README.md) : **maîtriser Docs étape par étape** (16 chapitres, exercices vérifiés)
 - [ETUDE.md](ETUDE.md) : étude du projet et plan d'adaptation
 - [MODIFS.md](MODIFS.md) : registre des modifications et des mises à jour
 - [INFRA.md](INFRA.md) : infrastructure nécessaire en production
