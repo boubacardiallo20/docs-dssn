@@ -1,0 +1,10 @@
+# Tests officiels qui échouent par choix DSSN (lu par tests-backend.sh).
+# Un nom par ligne, sans les paramètres entre crochets.
+#
+# Menu « Traduire » réduit à 15 langues (src/backend/dssn_docs/langues.py) :
+# ces tests traduisent vers l'espagnol de Colombie (es-co) ou listent
+# l'afrikaans en tête des langues proposées.
+core/tests/documents/test_api_documents_ai_translate.py::test_api_documents_ai_translate_success
+core/tests/documents/test_api_documents_ai_translate.py::test_api_documents_ai_translate_authenticated_success
+core/tests/documents/test_api_documents_ai_translate.py::test_api_documents_ai_translate_viewset_options_metadata
+core/tests/external_api/test_external_api_documents_ai.py::test_external_api_documents_ai_translate_can_be_allowed
